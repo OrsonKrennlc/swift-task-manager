@@ -36,12 +36,17 @@
 
 ## 安装
 
-1. 从 [Releases](https://github.com/OrsonKrennlc/swift-task-manager/releases/tag/v0.1.0) 下载 `TaskManager-0.1.0.zip` 并解压。
-2. 把 `TaskManager.app` 拖进“应用程序”文件夹。
-3. 首次打开：在 Finder 里右键 `TaskManager.app` 选择“打开”。应用使用 ad-hoc 签名、没有经过公证，系统可能会拦截双击启动。
-4. 在主窗口点击 **注册后台服务**。
-5. 按提示打开 **系统设置 › 通用 › 登录项与扩展**，在“允许在后台运行”里打开 TaskManager 的开关。
-6. 回到应用点击 **重新检查**，开始采样。
+从 [Releases](https://github.com/OrsonKrennlc/swift-task-manager/releases/tag/v0.1.0) 任选一种安装包：
+
+- **DMG**（`TaskManager-0.1.0.dmg`）：打开磁盘映像，把 `TaskManager.app` 拖进“应用程序”文件夹。
+- **PKG**（`TaskManager-0.1.0.pkg`）：双击运行安装器，按提示安装到“应用程序”。
+
+然后：
+
+1. 首次打开：在 Finder 里右键 `TaskManager.app` 选择“打开”。应用使用 ad-hoc 签名、没有经过公证，系统可能会拦截双击启动。
+2. 在主窗口点击 **注册后台服务**。
+3. 按提示打开 **系统设置 › 通用 › 登录项与扩展**，在“允许在后台运行”里打开 TaskManager 的开关。
+4. 回到应用点击 **重新检查**，开始采样。
 
 如果 macOS 提示应用已损坏或无法验证，可以在终端里去掉下载隔离属性后再打开：
 
@@ -71,6 +76,12 @@ open build/TaskManager.app
 
 脚本会执行 `swift build -c release`，组装 `build/TaskManager.app`（含助手、LaunchDaemon plist、图标和编译后的中英文字符串目录），然后做 ad-hoc 签名。没有 Xcode 工程文件，全部由 Swift Package Manager 管理。
 
+打包发布用的 DMG 与 PKG：
+
+```bash
+./Scripts/package-release.sh   # 输出到 build/dist/
+```
+
 运行测试：
 
 ```bash
@@ -91,6 +102,7 @@ Resources/
   LaunchDaemons/          助手 LaunchDaemon 配置
 Scripts/
   build-app.sh            构建并打包 .app
+  package-release.sh      生成 DMG 与 PKG 安装包
   make-icon.swift         生成应用图标
 Tests/CoreTests/          解析器与历史聚合测试
 ```
@@ -107,7 +119,7 @@ Tests/CoreTests/          解析器与历史聚合测试
 TaskManager is a lightweight, native macOS performance monitor built with Swift and SwiftUI. It shows aggregate CPU, GPU, memory, disk, network, power, battery and thermal pressure data from `powermetrics` and Mach kernel counters. It has no process list and cannot quit tasks or change system settings.
 
 - **Requirements:** macOS 27.0+, Apple Silicon, Swift 6.4 / Xcode 27 to build.
-- **Install:** download `TaskManager-0.1.0.zip` from the [v0.1.0 release](https://github.com/OrsonKrennlc/swift-task-manager/releases/tag/v0.1.0), move `TaskManager.app` to Applications, right-click → Open, then click **Register Background Service** and approve TaskManager in **System Settings › General › Login Items & Extensions**. The build is ad-hoc signed and not notarized.
+- **Install:** download either `TaskManager-0.1.0.dmg` or `TaskManager-0.1.0.pkg` from the [v0.1.0 release](https://github.com/OrsonKrennlc/swift-task-manager/releases/tag/v0.1.0). Open the DMG and drag `TaskManager.app` to Applications, or run the PKG installer. Right-click → Open the first time, then click **Register Background Service** and approve TaskManager in **System Settings › General › Login Items & Extensions**. The build is ad-hoc signed and not notarized.
 - **UI:** System / 中文 / English, System / Light / Dark, all switchable in Settings without relaunch.
 - **Build from source:** `./Scripts/build-app.sh`, then open `build/TaskManager.app`. Run tests with `swift test`.
 
