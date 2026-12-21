@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>com.m1.TaskManager.helper</string>
+	<key>BundleProgram</key>
+	<string>Contents/MacOS/TaskManagerHelper</string>
+	<key>MachServices</key>
+	<dict>
+		<key>com.m1.TaskManager.helper</key>
+		<true/>
+	</dict>
+	<key>ProcessType</key>
+	<string>Interactive</string>
+	<key>ThrottleInterval</key>
+	<integer>1</integer>
+	<key>StandardOutPath</key>
+	<string>/var/log/com.m1.TaskManager.helper.log</string>
+	<key>StandardErrorPath</key>
+	<string>/var/log/com.m1.TaskManager.helper.log</string>
+</dict>
+</plist>
