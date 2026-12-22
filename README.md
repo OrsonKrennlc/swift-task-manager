@@ -38,10 +38,10 @@
 
 ## 安装
 
-从 [Releases](https://github.com/OrsonKrennlc/swift-task-manager/releases/tag/v0.2.0) 任选一种安装包：
+从 [Releases](https://github.com/OrsonKrennlc/swift-task-manager/releases/tag/v0.2.1) 任选一种安装包：
 
-- **DMG**（`TaskManager-0.2.0.dmg`）：打开磁盘映像，把 `TaskManager.app` 拖进“应用程序”文件夹。
-- **PKG**（`TaskManager-0.2.0.pkg`）：双击运行安装器，按提示安装到“应用程序”。
+- **DMG**（`TaskManager-0.2.1.dmg`）：打开磁盘映像，把 `TaskManager.app` 拖进“应用程序”文件夹。
+- **PKG**（`TaskManager-0.2.1.pkg`）：双击运行安装器，按提示安装到“应用程序”。
 
 然后：
 
@@ -121,7 +121,7 @@ Tests/CoreTests/          解析器与历史聚合测试
 TaskManager is a lightweight, native macOS performance monitor built with Swift and SwiftUI. It shows aggregate CPU, GPU, memory, disk, network, power, battery and thermal pressure data from `powermetrics` and Mach kernel counters. It has no process list and cannot quit tasks or change system settings.
 
 - **Requirements:** macOS 14.0+, Apple Silicon, Swift 6.4 / Xcode 27 to build.
-- **Install:** download either `TaskManager-0.2.0.dmg` or `TaskManager-0.2.0.pkg` from the [v0.2.0 release](https://github.com/OrsonKrennlc/swift-task-manager/releases/tag/v0.2.0). Open the DMG and drag `TaskManager.app` to Applications, or run the PKG installer. Right-click → Open the first time, then click **Register Background Service** and approve TaskManager in **System Settings › General › Login Items & Extensions**. The build is ad-hoc signed and not notarized.
+- **Install:** download either `TaskManager-0.2.1.dmg` or `TaskManager-0.2.1.pkg` from the [v0.2.1 release](https://github.com/OrsonKrennlc/swift-task-manager/releases/tag/v0.2.1). Open the DMG and drag `TaskManager.app` to Applications, or run the PKG installer. Right-click → Open the first time, then click **Register Background Service** and approve TaskManager in **System Settings › General › Login Items & Extensions**. The build is ad-hoc signed and not notarized.
 - **UI:** System / 中文 / English, System / Light / Dark, all switchable in Settings without relaunch. Optional menu bar indicator (graphics or text) with CPU load, GPU load, network throughput, temperature and fan speed; optionally hide the Dock icon while the indicator is on.
 - **Build from source:** `./Scripts/build-app.sh`, then open `build/TaskManager.app`. Run tests with `swift test`.
 
