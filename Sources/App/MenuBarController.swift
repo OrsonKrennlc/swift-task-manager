@@ -12,6 +12,8 @@ final class MenuBarController: NSObject {
     private var popover: NSPopover?
     private var cancellables: Set<AnyCancellable> = []
     private var lastRenderAt = Date.distantPast
+    /// Set by the app delegate: opens (or brings forward) the main window and shows the Dock icon.
+    var onShowMainWindow: (() -> Void)?
 
     private static let graphicsSize = NSSize(width: 14, height: 14)
     private static let graphicsSpacing: CGFloat = 4
@@ -351,9 +353,12 @@ final class MenuBarController: NSObject {
         popover.animates = false
         popover.contentSize = NSSize(width: 240, height: 266)
         popover.contentViewController = NSHostingController(
-            rootView: MenuBarPopoverView()
-                .environmentObject(model)
-                .environmentObject(model.helper)
+            rootView: MenuBarPopoverView(onShowMainWindow: { [weak self] in
+                self?.popover?.performClose(nil)
+                self?.onShowMainWindow?()
+            })
+            .environmentObject(model)
+            .environmentObject(model.helper)
         )
         self.popover = popover
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
@@ -367,6 +372,7 @@ final class MenuBarController: NSObject {
 
 /// Small summary panel shown when the menu bar indicator is clicked.
 struct MenuBarPopoverView: View {
+    var onShowMainWindow: (() -> Void)? = nil
     @EnvironmentObject private var model: MonitorModel
     @EnvironmentObject private var helper: HelperConnection
 
@@ -388,8 +394,7 @@ struct MenuBarPopoverView: View {
             Divider()
             HStack(spacing: 8) {
                 Button(L10n.t("打开主窗口")) {
-                    NSApp.activate(ignoringOtherApps: true)
-                    NSApp.windows.first { $0.identifier?.rawValue == "main" || $0.title == "TaskManager" }?.makeKeyAndOrderFront(nil)
+                    onShowMainWindow?()
                 }
                 .buttonStyle(.borderedProminent)
                 Button(model.isRunning ? L10n.t("暂停") : L10n.t("继续")) {

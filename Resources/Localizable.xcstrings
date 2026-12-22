@@ -3345,18 +3345,18 @@
         }
       }
     },
-    "开启后窗口不可见时仍会保持采样。图形模式最多 3 个槽位，文字模式最多 2 个槽位；文字模式下数值在上、标签在下，网速槽位上下两行同字号显示上传和下载。开启“隐藏 Dock 图标”后 App 不出现在程序坞，仍可从菜单栏指示器打开主窗口；关闭菜单栏指示器时会自动恢复 Dock 图标。": {
+    "开启后窗口不可见时仍会保持采样。图形模式最多 3 个槽位，文字模式最多 2 个槽位；文字模式下数值在上、标签在下，网速槽位上下两行同字号显示上传和下载。开启“隐藏 Dock 图标”后，主窗口与 Dock 图标保持同步：进入该模式时会收起主窗口并隐藏 Dock 图标，点击菜单栏图标只弹出弹窗；在弹窗中打开主窗口时会同时显示 Dock 图标，关闭主窗口后 Dock 图标再次隐藏。关闭菜单栏指示器时会自动恢复 Dock 图标。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "When on, sampling continues while the window is hidden. Graphics mode has up to 3 slots; text mode has up to 2 slots. In text mode values sit above labels; the network slot shows upload and download in the same size. With “Hide Dock Icon” on, the app is hidden from the Dock but can still open its main window from the menu bar indicator; turning off the menu bar indicator restores the Dock icon automatically."
+            "value": "When on, sampling continues while the window is hidden. Graphics mode has up to 3 slots; text mode has up to 2 slots. In text mode values sit above labels; the network slot shows upload and download in the same size. With “Hide Dock Icon” on, the main window and the Dock icon stay in sync: entering this mode hides the main window and the Dock icon, and clicking the menu bar item only shows the popover; opening the main window from the popover also shows the Dock icon, and closing it hides the Dock icon again. Turning off the menu bar indicator restores the Dock icon automatically."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "开启后窗口不可见时仍会保持采样。图形模式最多 3 个槽位，文字模式最多 2 个槽位；文字模式下数值在上、标签在下，网速槽位上下两行同字号显示上传和下载。开启“隐藏 Dock 图标”后 App 不出现在程序坞，仍可从菜单栏指示器打开主窗口；关闭菜单栏指示器时会自动恢复 Dock 图标。"
+            "value": "开启后窗口不可见时仍会保持采样。图形模式最多 3 个槽位，文字模式最多 2 个槽位；文字模式下数值在上、标签在下，网速槽位上下两行同字号显示上传和下载。开启“隐藏 Dock 图标”后，主窗口与 Dock 图标保持同步：进入该模式时会收起主窗口并隐藏 Dock 图标，点击菜单栏图标只弹出弹窗；在弹窗中打开主窗口时会同时显示 Dock 图标，关闭主窗口后 Dock 图标再次隐藏。关闭菜单栏指示器时会自动恢复 Dock 图标。"
           }
         }
       }

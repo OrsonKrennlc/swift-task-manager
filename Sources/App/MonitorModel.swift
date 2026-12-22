@@ -223,8 +223,20 @@ final class MonitorModel: ObservableObject {
     var temperatureC: Double? { latest?.temperatureC }
     var fanRPM: Double? { latest?.fanRPM }
 
-    /// Whether the Dock icon should be hidden right now (only meaningful while the menu bar indicator is on).
-    var shouldHideDockIcon: Bool { menuBarEnabled && hideDockIcon }
+    /// Whether the menu bar indicator should keep the app as a menu-bar-only accessory app while the main
+    /// window is closed.
+    var wantsMenuBarOnly: Bool { menuBarEnabled && hideDockIcon }
+    /// Whether the main window is currently open (visible or minimized). Used to keep the Dock icon in
+    /// sync with the main window while `wantsMenuBarOnly` is on.
+    private(set) var isMainWindowOpen = false
+
+    /// Whether the Dock icon should be hidden right now.
+    var shouldHideDockIcon: Bool { wantsMenuBarOnly && !isMainWindowOpen }
+
+    func setMainWindowOpen(_ open: Bool) {
+        isMainWindowOpen = open
+        applyDockIconPolicy()
+    }
 
     private func applyDockIconPolicy() {
         let policy: NSApplication.ActivationPolicy = shouldHideDockIcon ? .accessory : .regular
