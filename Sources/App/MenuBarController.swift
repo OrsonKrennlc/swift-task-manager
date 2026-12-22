@@ -218,20 +218,42 @@ final class MenuBarController: NSObject {
         let visible = slots.filter { $0 != .none }
         guard !visible.isEmpty else { return nil }
 
-        let topFont = NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .semibold)
-        let bottomFont = NSFont.monospacedDigitSystemFont(ofSize: 8.5, weight: .regular)
-        let topAttributes: [NSAttributedString.Key: Any] = [.font: topFont, .foregroundColor: NSColor.black]
-        let bottomAttributes: [NSAttributedString.Key: Any] = [
-            .font: bottomFont,
-            .foregroundColor: NSColor.black.withAlphaComponent(0.82),
-        ]
+        struct RenderedBlock {
+            let topLine: CTLine
+            let bottomLine: CTLine
+            let topWidth: CGFloat
+            let bottomWidth: CGFloat
+            let topBaseline: CGFloat
+            let bottomBaseline: CGFloat
+        }
 
-        let blocks = visible.map { textBlock(for: $0, latest: latest) }
-        let topLines = blocks.map { CTLineCreateWithAttributedString(NSAttributedString(string: $0.top, attributes: topAttributes)) }
-        let bottomLines = blocks.map { CTLineCreateWithAttributedString(NSAttributedString(string: $0.bottom, attributes: bottomAttributes)) }
-        let topWidths = topLines.map { CGFloat(CTLineGetTypographicBounds($0, nil, nil, nil)) }
-        let bottomWidths = bottomLines.map { CGFloat(CTLineGetTypographicBounds($0, nil, nil, nil)) }
-        let blockWidths = zip(topWidths, bottomWidths).map { ceil(max($0, $1)) }
+        let blocks: [RenderedBlock] = visible.map { metric in
+            let content = textBlock(for: metric, latest: latest)
+            let isNetwork = metric == .network
+            // Network stacks two values rather than value + label, so both lines use the same size.
+            let topFont = isNetwork
+                ? NSFont.monospacedDigitSystemFont(ofSize: 10, weight: .medium)
+                : NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .semibold)
+            let bottomFont = isNetwork
+                ? NSFont.monospacedDigitSystemFont(ofSize: 10, weight: .medium)
+                : NSFont.monospacedDigitSystemFont(ofSize: 8.5, weight: .regular)
+            let topAttributes: [NSAttributedString.Key: Any] = [.font: topFont, .foregroundColor: NSColor.black]
+            let bottomAttributes: [NSAttributedString.Key: Any] = [
+                .font: bottomFont,
+                .foregroundColor: NSColor.black.withAlphaComponent(isNetwork ? 1 : 0.82),
+            ]
+            let topLine = CTLineCreateWithAttributedString(NSAttributedString(string: content.top, attributes: topAttributes))
+            let bottomLine = CTLineCreateWithAttributedString(NSAttributedString(string: content.bottom, attributes: bottomAttributes))
+            return RenderedBlock(
+                topLine: topLine,
+                bottomLine: bottomLine,
+                topWidth: CGFloat(CTLineGetTypographicBounds(topLine, nil, nil, nil)),
+                bottomWidth: CGFloat(CTLineGetTypographicBounds(bottomLine, nil, nil, nil)),
+                topBaseline: isNetwork ? 13.5 : 13.2,
+                bottomBaseline: 3.4
+            )
+        }
+        let blockWidths = blocks.map { ceil(max($0.topWidth, $0.bottomWidth)) }
         let height: CGFloat = 22
         let outerPadding: CGFloat = 5
         let separatorGap: CGFloat = 5
@@ -244,14 +266,13 @@ final class MenuBarController: NSObject {
         let image = NSImage(size: NSSize(width: max(1, ceil(width)), height: height), flipped: false) { _ in
             guard let context = NSGraphicsContext.current?.cgContext else { return true }
             var x = outerPadding
-            let topBaseline: CGFloat = 13.2
-            let bottomBaseline: CGFloat = 3.4
             for index in blocks.indices {
+                let block = blocks[index]
                 let blockWidth = blockWidths[index]
-                context.textPosition = CGPoint(x: x + (blockWidth - topWidths[index]) / 2, y: topBaseline)
-                CTLineDraw(topLines[index], context)
-                context.textPosition = CGPoint(x: x + (blockWidth - bottomWidths[index]) / 2, y: bottomBaseline)
-                CTLineDraw(bottomLines[index], context)
+                context.textPosition = CGPoint(x: x + (blockWidth - block.topWidth) / 2, y: block.topBaseline)
+                CTLineDraw(block.topLine, context)
+                context.textPosition = CGPoint(x: x + (blockWidth - block.bottomWidth) / 2, y: block.bottomBaseline)
+                CTLineDraw(block.bottomLine, context)
                 if index < blocks.count - 1 {
                     let separatorX = x + blockWidth + separatorGap + separatorWidth / 2
                     let separator = NSBezierPath()

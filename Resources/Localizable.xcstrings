@@ -3313,18 +3313,18 @@
         }
       }
     },
-    "开启后窗口不可见时仍会保持采样。图形模式最多 3 个槽位，文字模式最多 2 个槽位；文字模式下每个槽位上行显示数值、下行显示标签，网速槽位上传在上、下载在下。": {
+    "开启后窗口不可见时仍会保持采样。图形模式最多 3 个槽位，文字模式最多 2 个槽位；文字模式下数值在上、标签在下，网速槽位上下两行同字号显示上传和下载。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "When on, sampling continues while the window is hidden. Graphics mode has up to 3 slots; text mode has up to 2 slots. In text mode each slot shows the value above its label; the network slot stacks upload above download."
+            "value": "When on, sampling continues while the window is hidden. Graphics mode has up to 3 slots; text mode has up to 2 slots. In text mode values sit above labels; the network slot shows upload and download in the same size."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "开启后窗口不可见时仍会保持采样。图形模式最多 3 个槽位，文字模式最多 2 个槽位；文字模式下每个槽位上行显示数值、下行显示标签，网速槽位上传在上、下载在下。"
+            "value": "开启后窗口不可见时仍会保持采样。图形模式最多 3 个槽位，文字模式最多 2 个槽位；文字模式下数值在上、标签在下，网速槽位上下两行同字号显示上传和下载。"
           }
         }
       }

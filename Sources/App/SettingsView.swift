@@ -117,7 +117,7 @@ private struct MenuBarSettingsSection: View {
         } header: {
             Text(L10n.t("菜单栏"))
         } footer: {
-            Text(L10n.t("开启后窗口不可见时仍会保持采样。图形模式最多 3 个槽位，文字模式最多 2 个槽位；文字模式下每个槽位上行显示数值、下行显示标签，网速槽位上传在上、下载在下。"))
+            Text(L10n.t("开启后窗口不可见时仍会保持采样。图形模式最多 3 个槽位，文字模式最多 2 个槽位；文字模式下数值在上、标签在下，网速槽位上下两行同字号显示上传和下载。"))
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -236,14 +236,15 @@ private struct MenuBarText: View {
 
     var body: some View {
         let lines = readout
-        VStack(spacing: 1) {
+        let isNetwork = metric == .network
+        VStack(spacing: isNetwork ? 0 : 1) {
             Text(verbatim: lines.top)
-                .font(.system(size: 11, weight: .semibold))
+                .font(.system(size: isNetwork ? 10 : 11, weight: isNetwork ? .medium : .semibold))
                 .monospacedDigit()
             Text(verbatim: lines.bottom)
-                .font(.system(size: 8.5, weight: .regular))
+                .font(.system(size: isNetwork ? 10 : 8.5, weight: isNetwork ? .medium : .regular))
                 .monospacedDigit()
-                .opacity(0.82)
+                .opacity(isNetwork ? 1 : 0.82)
         }
         .foregroundStyle(.primary)
     }
