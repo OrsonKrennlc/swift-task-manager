@@ -1,4 +1,5 @@
 import AppKit
+import CoreText
 import SwiftUI
 import Combine
 import TaskManagerCore
@@ -92,9 +93,12 @@ final class MenuBarController: NSObject {
             button.attributedTitle = NSAttributedString(string: "")
             button.title = ""
         case .text:
-            button.image = nil
-            button.imagePosition = .noImage
-            button.attributedTitle = textTitle(latest: latest)
+            let image = textImage(latest: latest)
+            button.image = image
+            button.imageScaling = .scaleNone
+            button.imagePosition = image == nil ? .noImage : .imageOnly
+            button.attributedTitle = NSAttributedString(string: "")
+            button.title = ""
         }
         statusItem?.length = NSStatusItem.variableLength
         updatePopoverIfNeeded()
@@ -206,45 +210,82 @@ final class MenuBarController: NSObject {
         return .systemGreen
     }
 
-    /// Text mode: up to two monospaced readouts. The network slot stacks download above upload.
-    private func textTitle(latest: PerformanceSnapshot?) -> NSAttributedString {
+    /// Text mode: up to two compact blocks, each stacking a value over a small label and separated by
+    /// a hairline divider. Drawn into a template image so the menu bar controls the colour and both
+    /// lines stay inside the status item height (attributed two-line titles get clipped at the top).
+    private func textImage(latest: PerformanceSnapshot?) -> NSImage? {
         let slots = model.menuBarTextSlots
         let visible = slots.filter { $0 != .none }
-        guard !visible.isEmpty else { return NSAttributedString(string: "") }
+        guard !visible.isEmpty else { return nil }
 
-        let font = NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .medium)
-        let attributes: [NSAttributedString.Key: Any] = [
-            .font: font,
-            .foregroundColor: NSColor.labelColor,
+        let topFont = NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .semibold)
+        let bottomFont = NSFont.monospacedDigitSystemFont(ofSize: 8.5, weight: .regular)
+        let topAttributes: [NSAttributedString.Key: Any] = [.font: topFont, .foregroundColor: NSColor.black]
+        let bottomAttributes: [NSAttributedString.Key: Any] = [
+            .font: bottomFont,
+            .foregroundColor: NSColor.black.withAlphaComponent(0.82),
         ]
-        let result = NSMutableAttributedString()
-        for (index, metric) in visible.enumerated() {
-            if index > 0 {
-                result.append(NSAttributedString(string: " ", attributes: attributes))
+
+        let blocks = visible.map { textBlock(for: $0, latest: latest) }
+        let topLines = blocks.map { CTLineCreateWithAttributedString(NSAttributedString(string: $0.top, attributes: topAttributes)) }
+        let bottomLines = blocks.map { CTLineCreateWithAttributedString(NSAttributedString(string: $0.bottom, attributes: bottomAttributes)) }
+        let topWidths = topLines.map { CGFloat(CTLineGetTypographicBounds($0, nil, nil, nil)) }
+        let bottomWidths = bottomLines.map { CGFloat(CTLineGetTypographicBounds($0, nil, nil, nil)) }
+        let blockWidths = zip(topWidths, bottomWidths).map { ceil(max($0, $1)) }
+        let height: CGFloat = 22
+        let outerPadding: CGFloat = 5
+        let separatorGap: CGFloat = 5
+        let separatorWidth: CGFloat = 1
+        let separatorPitch = separatorGap * 2 + separatorWidth
+        let width = outerPadding * 2
+            + blockWidths.reduce(0, +)
+            + CGFloat(max(0, blocks.count - 1)) * separatorPitch
+
+        let image = NSImage(size: NSSize(width: max(1, ceil(width)), height: height), flipped: false) { _ in
+            guard let context = NSGraphicsContext.current?.cgContext else { return true }
+            var x = outerPadding
+            let topBaseline: CGFloat = 13.2
+            let bottomBaseline: CGFloat = 3.4
+            for index in blocks.indices {
+                let blockWidth = blockWidths[index]
+                context.textPosition = CGPoint(x: x + (blockWidth - topWidths[index]) / 2, y: topBaseline)
+                CTLineDraw(topLines[index], context)
+                context.textPosition = CGPoint(x: x + (blockWidth - bottomWidths[index]) / 2, y: bottomBaseline)
+                CTLineDraw(bottomLines[index], context)
+                if index < blocks.count - 1 {
+                    let separatorX = x + blockWidth + separatorGap + separatorWidth / 2
+                    let separator = NSBezierPath()
+                    separator.move(to: NSPoint(x: separatorX, y: 5))
+                    separator.line(to: NSPoint(x: separatorX, y: 17))
+                    separator.lineWidth = separatorWidth
+                    NSColor.black.withAlphaComponent(0.35).setStroke()
+                    separator.stroke()
+                    x += blockWidth + separatorPitch
+                } else {
+                    x += blockWidth
+                }
             }
-            result.append(textSegment(metric: metric, latest: latest, attributes: attributes))
+            return true
         }
-        return result
+        image.isTemplate = true
+        return image
     }
 
-    private func textSegment(metric: MenuBarMetric, latest: PerformanceSnapshot?, attributes: [NSAttributedString.Key: Any]) -> NSAttributedString {
+    private func textBlock(for metric: MenuBarMetric, latest: PerformanceSnapshot?) -> (top: String, bottom: String) {
         switch metric {
         case .cpu:
-            let value = latest?.power.cpuUsage
-            return NSAttributedString(string: "CPU \(value.map { Fmt.percent($0) } ?? "—")", attributes: attributes)
+            return (Fmt.percent(latest?.power.cpuUsage), "CPU")
         case .gpu:
-            let value = latest?.power.gpu?.activeRatio
-            return NSAttributedString(string: "GPU \(value.map { Fmt.percent($0) } ?? "—")", attributes: attributes)
+            return (Fmt.percent(latest?.power.gpu?.activeRatio), "GPU")
         case .temperature:
-            return NSAttributedString(string: Fmt.temperature(latest?.temperatureC), attributes: attributes)
+            return (Fmt.temperature(latest?.temperatureC), "TEMP")
         case .network:
-            let down = latest?.power.network.map { Fmt.shortRate($0.bytesInPerSecond) } ?? "—"
-            let up = latest?.power.network.map { Fmt.shortRate($0.bytesOutPerSecond) } ?? "—"
-            // Stacked layout: upload on top, download underneath, each on its own line.
-            let stacked = "↑\(up)\n↓\(down)"
-            return NSAttributedString(string: stacked, attributes: attributes)
+            let up = Fmt.menuBarRate(latest?.power.network?.bytesOutPerSecond)
+            let down = Fmt.menuBarRate(latest?.power.network?.bytesInPerSecond)
+            // Upload on the top line, download underneath.
+            return ("↑\(up)", "↓\(down)")
         case .none:
-            return NSAttributedString(string: "", attributes: attributes)
+            return ("", "")
         }
     }
 

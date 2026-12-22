@@ -79,6 +79,16 @@ enum Fmt {
         return String(format: "%.0f°C", celsius)
     }
 
+    /// Two-line menu bar rate, e.g. "13.8 K/s" (matches system menu bar extras).
+    static func menuBarRate(_ bytesPerSecond: Double?) -> String {
+        guard let bytesPerSecond, bytesPerSecond.isFinite else { return "—" }
+        let value = max(0, bytesPerSecond)
+        if value >= 1_073_741_824 { return String(format: "%.1f G/s", value / 1_073_741_824) }
+        if value >= 1_048_576 { return String(format: "%.1f M/s", value / 1_048_576) }
+        if value >= 1024 { return String(format: "%.1f K/s", value / 1024) }
+        return String(format: "%.0f B/s", value)
+    }
+
     /// Very short byte-rate label for the menu bar (no "/s" suffix).
     static func shortRate(_ bytesPerSecond: Double?) -> String {
         guard let bytesPerSecond, bytesPerSecond.isFinite else { return "—" }

@@ -117,7 +117,7 @@ private struct MenuBarSettingsSection: View {
         } header: {
             Text(L10n.t("菜单栏"))
         } footer: {
-            Text(L10n.t("开启后窗口不可见时仍会保持采样。图形模式最多 3 个槽位，文字模式最多 2 个槽位；文字模式下网速槽位上下两行分别显示下载和上传。"))
+            Text(L10n.t("开启后窗口不可见时仍会保持采样。图形模式最多 3 个槽位，文字模式最多 2 个槽位；文字模式下每个槽位上行显示数值、下行显示标签，网速槽位上传在上、下载在下。"))
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -152,7 +152,12 @@ private struct MenuBarPreview: View {
                     .foregroundStyle(.secondary)
             } else {
                 HStack(spacing: 5) {
-                    ForEach(Array(visible.enumerated()), id: \.offset) { _, metric in
+                    ForEach(Array(visible.enumerated()), id: \.offset) { index, metric in
+                        if index > 0 {
+                            Rectangle()
+                                .fill(Color.primary.opacity(0.3))
+                                .frame(width: 1, height: 12)
+                        }
                         MenuBarText(metric: metric, latest: latest)
                     }
                 }
@@ -230,25 +235,35 @@ private struct MenuBarText: View {
     let latest: PerformanceSnapshot?
 
     var body: some View {
-        Group {
-            switch metric {
-            case .cpu:
-                Text("CPU \(latest?.power.cpuUsage.map { Fmt.percent($0) } ?? "—")")
-            case .gpu:
-                Text("GPU \(latest?.power.gpu.map { Fmt.percent($0.activeRatio) } ?? "—")")
-            case .temperature:
-                Text(Fmt.temperature(latest?.temperatureC))
-            case .network:
-                VStack(alignment: .leading, spacing: 0) {
-                    Text("↑\(latest?.power.network.map { Fmt.shortRate($0.bytesOutPerSecond) } ?? "—")")
-                    Text("↓\(latest?.power.network.map { Fmt.shortRate($0.bytesInPerSecond) } ?? "—")")
-                }
-            case .none:
-                EmptyView()
-            }
+        let lines = readout
+        VStack(spacing: 1) {
+            Text(verbatim: lines.top)
+                .font(.system(size: 11, weight: .semibold))
+                .monospacedDigit()
+            Text(verbatim: lines.bottom)
+                .font(.system(size: 8.5, weight: .regular))
+                .monospacedDigit()
+                .opacity(0.82)
         }
-        .font(.system(size: 11, weight: .medium).monospacedDigit())
         .foregroundStyle(.primary)
+    }
+
+    private var readout: (top: String, bottom: String) {
+        switch metric {
+        case .cpu:
+            return (Fmt.percent(latest?.power.cpuUsage), "CPU")
+        case .gpu:
+            return (Fmt.percent(latest?.power.gpu?.activeRatio), "GPU")
+        case .temperature:
+            return (Fmt.temperature(latest?.temperatureC), "TEMP")
+        case .network:
+            return (
+                "↑\(Fmt.menuBarRate(latest?.power.network?.bytesOutPerSecond))",
+                "↓\(Fmt.menuBarRate(latest?.power.network?.bytesInPerSecond))"
+            )
+        case .none:
+            return ("", "")
+        }
     }
 }
 
