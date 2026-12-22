@@ -240,8 +240,8 @@ final class MenuBarController: NSObject {
         case .network:
             let down = latest?.power.network.map { Fmt.shortRate($0.bytesInPerSecond) } ?? "—"
             let up = latest?.power.network.map { Fmt.shortRate($0.bytesOutPerSecond) } ?? "—"
-            // Stacked layout: download on top, upload underneath, each on its own line.
-            let stacked = "↓\(down)\n↑\(up)"
+            // Stacked layout: upload on top, download underneath, each on its own line.
+            let stacked = "↑\(up)\n↓\(down)"
             return NSAttributedString(string: stacked, attributes: attributes)
         case .none:
             return NSAttributedString(string: "", attributes: attributes)

@@ -9,7 +9,12 @@ APP="$ROOT/build/TaskManager.app"
 CONFIG="${CONFIG:-release}"
 
 echo "▸ Compiling (${CONFIG})…"
-swift build -c "$CONFIG"
+# SwiftPM stamps the binaries with the deployment target as the load-command sdk version (e.g. sdk 14.0
+# when the package targets macOS 14). macOS 26/27 keys the Liquid Glass appearance off that SDK field:
+# binaries linked against an older SDK get the legacy look. Keep minos at the deployment target but stamp
+# the real SDK version so the app adopts the current system appearance while still running on macOS 14.
+SDK_VERSION="$(xcrun --sdk macosx --show-sdk-version 2>/dev/null || sw_vers -productVersion)"
+swift build -c "$CONFIG" -Xlinker -platform_version -Xlinker macos -Xlinker 14.0 -Xlinker "$SDK_VERSION"
 
 BIN="$(swift build -c "$CONFIG" --show-bin-path)"
 

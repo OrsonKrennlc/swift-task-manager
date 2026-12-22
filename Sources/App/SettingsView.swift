@@ -240,8 +240,8 @@ private struct MenuBarText: View {
                 Text(Fmt.temperature(latest?.temperatureC))
             case .network:
                 VStack(alignment: .leading, spacing: 0) {
-                    Text("↓\(latest?.power.network.map { Fmt.shortRate($0.bytesInPerSecond) } ?? "—")")
                     Text("↑\(latest?.power.network.map { Fmt.shortRate($0.bytesOutPerSecond) } ?? "—")")
+                    Text("↓\(latest?.power.network.map { Fmt.shortRate($0.bytesInPerSecond) } ?? "—")")
                 }
             case .none:
                 EmptyView()

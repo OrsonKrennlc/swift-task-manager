@@ -120,12 +120,9 @@ final class HelperConnection: NSObject, ObservableObject {
     /// approval again instead of silently failing to launch.
     private func reRegisterIfHelperChanged() {
         let defaults = UserDefaults.standard
-        guard let recorded = defaults.string(forKey: Self.helperVersionKey) else {
-            // First launch after upgrading from a build that did not record a version: adopt the
-            // current binary if it is already approved, otherwise re-register once.
-            defaults.set(HelperConstants.helperVersion, forKey: Self.helperVersionKey)
-            return
-        }
+        // No recorded version means the registration predates version tracking (an older build), so the
+        // binary on disk has changed too: re-register once as well.
+        let recorded = defaults.string(forKey: Self.helperVersionKey) ?? "unknown"
         guard recorded != HelperConstants.helperVersion else { return }
         log.info("helper changed \(recorded, privacy: .public) -> \(HelperConstants.helperVersion, privacy: .public); re-registering")
         defaults.set(HelperConstants.helperVersion, forKey: Self.helperVersionKey)

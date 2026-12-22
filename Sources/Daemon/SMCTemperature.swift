@@ -8,7 +8,13 @@ final class SMCTemperature {
     private var connection: io_connect_t = 0
     private var formats: [String: (size: UInt32, type: UInt32)?] = [:]
     private lazy var cpuSensors: [String] = Self.cpuSensorKeys()
-    private lazy var validSensors: [String] = cpuSensors.filter { value($0) != nil }
+    private lazy var validSensors: [String] = {
+        let known = cpuSensors.filter { value($0) != nil }
+        if !known.isEmpty { return known }
+        // Unknown chip or a key layout the table does not cover: enumerate the SMC once and pick the
+        // CPU die sensors by prefix (Te = efficiency, Tp = performance, Tc = legacy core keys).
+        return Self.discoveredCPUSensors(using: self)
+    }()
 
     init() {
         let device = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("AppleSMC"))
@@ -37,6 +43,23 @@ final class SMCTemperature {
         return (average * 10).rounded() / 10
     }
 
+    /// Enumerates the SMC key table and returns the CPU die sensors that have a readable float value.
+    static func discoveredCPUSensors(using smc: SMCTemperature) -> [String] {
+        guard let countBytes = smc.call("#KEY", command: 5, size: 4) else { return [] }
+        let count = Int(countBytes[48]) << 24 | Int(countBytes[49]) << 16 | Int(countBytes[50]) << 8 | Int(countBytes[51])
+        guard count > 0, count < 100_000 else { return [] }
+        var result: [String] = []
+        for index in 0..<count {
+            guard let bytes = smc.call("", command: 8, size: 0, index: UInt32(index)),
+                  let key = String(bytes: bytes[0..<4].reversed(), encoding: .ascii) else { continue }
+            guard key.hasPrefix("Te") || key.hasPrefix("Tp") || key.hasPrefix("Tc") else { continue }
+            // Keep only the two instantaneous die readings ("a" and "b"); "x"/"z" are threshold mirrors.
+            guard key.count == 4, let last = key.last, last == "a" || last == "b" else { continue }
+            if smc.value(key) != nil { result.append(key) }
+        }
+        return result
+    }
+
     func value(_ key: String) -> Double? {
         guard connection != 0, key.utf8.count == 4 else { return nil }
         guard let format = format(of: key), let b = call(key, command: 5, size: format.size)?.suffix(32).map({ $0 }) else {
@@ -46,7 +69,7 @@ final class SMCTemperature {
         let type = String(decoding: withUnsafeBytes(of: format.type.bigEndian, Array.init), as: UTF8.self)
         let out: Double
         switch type {
-        case "flt ": out = Double(b.withUnsafeBytes { $0.loadUnaligned(as: Float.self) })
+        case "flt ", "tlf ": out = Double(b.withUnsafeBytes { $0.loadUnaligned(as: Float.self) })
         case "ui8 ": out = Double(b[0])
         case "ui16": out = Double(big)
         case "ui32": out = Double(UInt32(big) << 16 | UInt32(b[2]) << 8 | UInt32(b[3]))
@@ -69,7 +92,7 @@ final class SMCTemperature {
         return usable
     }
 
-    private func call(_ key: String, command: UInt8, size: UInt32) -> [UInt8]? {
+    fileprivate func call(_ key: String, command: UInt8, size: UInt32, index: UInt32 = 0) -> [UInt8]? {
         var input = [UInt8](repeating: 0, count: 80)
         var output = input
         var outputSize = output.count
@@ -77,6 +100,7 @@ final class SMCTemperature {
             raw.storeBytes(of: key.utf8.reduce(UInt32(0)) { $0 << 8 | UInt32($1) }, toByteOffset: 0, as: UInt32.self)
             raw.storeBytes(of: size, toByteOffset: 28, as: UInt32.self)
             raw[42] = command
+            raw.storeBytes(of: index, toByteOffset: 44, as: UInt32.self)
         }
         let result = IOConnectCallStructMethod(connection, 2, input, input.count, &output, &outputSize)
         return result == KERN_SUCCESS && output[40] == 0 ? output : nil
