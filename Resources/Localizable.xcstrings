@@ -3313,18 +3313,50 @@
         }
       }
     },
-    "开启后窗口不可见时仍会保持采样。图形模式最多 3 个槽位，文字模式最多 2 个槽位；文字模式下数值在上、标签在下，网速槽位上下两行同字号显示上传和下载。": {
+    "风扇转速": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "When on, sampling continues while the window is hidden. Graphics mode has up to 3 slots; text mode has up to 2 slots. In text mode values sit above labels; the network slot shows upload and download in the same size."
+            "value": "Fan Speed"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "开启后窗口不可见时仍会保持采样。图形模式最多 3 个槽位，文字模式最多 2 个槽位；文字模式下数值在上、标签在下，网速槽位上下两行同字号显示上传和下载。"
+            "value": "风扇转速"
+          }
+        }
+      }
+    },
+    "隐藏 Dock 图标": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide Dock Icon"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隐藏 Dock 图标"
+          }
+        }
+      }
+    },
+    "开启后窗口不可见时仍会保持采样。图形模式最多 3 个槽位，文字模式最多 2 个槽位；文字模式下数值在上、标签在下，网速槽位上下两行同字号显示上传和下载。开启“隐藏 Dock 图标”后 App 不出现在程序坞，仍可从菜单栏指示器打开主窗口；关闭菜单栏指示器时会自动恢复 Dock 图标。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When on, sampling continues while the window is hidden. Graphics mode has up to 3 slots; text mode has up to 2 slots. In text mode values sit above labels; the network slot shows upload and download in the same size. With “Hide Dock Icon” on, the app is hidden from the Dock but can still open its main window from the menu bar indicator; turning off the menu bar indicator restores the Dock icon automatically."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开启后窗口不可见时仍会保持采样。图形模式最多 3 个槽位，文字模式最多 2 个槽位；文字模式下数值在上、标签在下，网速槽位上下两行同字号显示上传和下载。开启“隐藏 Dock 图标”后 App 不出现在程序坞，仍可从菜单栏指示器打开主窗口；关闭菜单栏指示器时会自动恢复 Dock 图标。"
           }
         }
       }

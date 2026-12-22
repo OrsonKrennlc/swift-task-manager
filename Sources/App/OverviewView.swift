@@ -668,7 +668,7 @@ struct PowerPageView: View {
             let points = model.points()
             let power = model.latest?.power
             VStack(alignment: .leading, spacing: 18) {
-                HStack(spacing: 14) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 135), spacing: 14)], alignment: .leading, spacing: 14) {
                     MetricCard {
                         MetricReadout(title: L10n.t("整机估算"), value: Fmt.watts(power?.combinedPower), caption: "CPU + GPU + ANE", color: Palette.power, symbol: "bolt.fill")
                     }
@@ -680,6 +680,9 @@ struct PowerPageView: View {
                     }
                     MetricCard {
                         MetricReadout(title: L10n.t("神经网络引擎"), value: Fmt.watts(power?.anePower), color: .teal, symbol: "brain")
+                    }
+                    MetricCard {
+                        MetricReadout(title: L10n.t("风扇转速"), value: Fmt.fanRPM(model.fanRPM), unit: "RPM", color: Palette.fan, symbol: Symbol.resolve("fanblades", "wind"))
                     }
                 }
 

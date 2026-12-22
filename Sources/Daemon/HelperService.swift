@@ -133,7 +133,8 @@ final class HelperService: NSObject, TaskManagerHelperProtocol {
             power: sample,
             memory: MemoryReader.read(),
             interval: interval,
-            temperatureC: smc.cpuTemperature()
+            temperatureC: smc.cpuTemperature(),
+            fanRPM: smc.fanRPM()
         )
         guard let encoded = XPCCoding.encode(snapshot) else { return }
         let proxy = target?.remoteObjectProxyWithErrorHandler { error in

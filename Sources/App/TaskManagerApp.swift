@@ -5,7 +5,7 @@ import TaskManagerCore
 @main
 struct TaskManagerApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
-    @StateObject private var model = MonitorModel()
+    @StateObject private var model = MonitorModel.shared
 
     var body: some Scene {
         Window("TaskManager", id: "main") {
@@ -14,11 +14,6 @@ struct TaskManagerApp: App {
                 .environmentObject(model.helper)
                 .id(model.languageRevision)
                 .frame(minWidth: 900, minHeight: 600)
-                .onAppear {
-                    appDelegate.model = model
-                    appDelegate.attachMenuBarIfNeeded()
-                    model.activate()
-                }
         }
         .defaultSize(width: 1120, height: 760)
         .commands {
@@ -42,12 +37,16 @@ struct TaskManagerApp: App {
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    weak var model: MonitorModel?
+    private let model = MonitorModel.shared
     private var menuBarController: MenuBarController?
     private var observers: [NSObjectProtocol] = []
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        if model.shouldHideDockIcon {
+            NSApp.setActivationPolicy(.accessory)
+        }
         attachMenuBarIfNeeded()
+        model.activate()
         let center = NotificationCenter.default
         let names: [Notification.Name] = [
             NSWindow.didMiniaturizeNotification,
@@ -75,7 +74,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func attachMenuBarIfNeeded() {
-        guard let model, menuBarController == nil else { return }
+        guard menuBarController == nil else { return }
         menuBarController = MenuBarController(model: model)
     }
 
@@ -85,11 +84,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         // Stop powermetrics and let the helper exit before the app goes away.
-        model?.terminate()
+        model.terminate()
     }
 
     private func reevaluateWindowVisibility(force: Bool = false) {
-        guard let model else { return }
         let mainWindows = NSApp.windows.filter { $0.identifier?.rawValue == "main" || $0.title == "TaskManager" }
         let visible = mainWindows.contains { window in
             window.isVisible && !window.isMiniaturized && window.occlusionState.contains(.visible)

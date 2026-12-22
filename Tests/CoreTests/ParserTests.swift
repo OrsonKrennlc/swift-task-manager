@@ -309,12 +309,16 @@ final class ParserTests: XCTestCase {
     // MARK: XPC coding
 
     func testSnapshotRoundTripsThroughXPCCoding() throws {
-        let snapshot = try snapshot(sequence: 42, date: Date(), cpu: 1.75, memoryUsed: 4_000_000_000)
+        var snapshot = try snapshot(sequence: 42, date: Date(), cpu: 1.75, memoryUsed: 4_000_000_000)
+        snapshot.temperatureC = 48.6
+        snapshot.fanRPM = 1234
         let data = try XCTUnwrap(XPCCoding.encode(snapshot))
         let decoded = try XCTUnwrap(XPCCoding.decode(data))
         XCTAssertEqual(decoded, snapshot)
         XCTAssertEqual(decoded.power.clusters.count, 2)
         XCTAssertEqual(decoded.memory?.app, 4_000_000_000)
+        XCTAssertEqual(decoded.temperatureC, 48.6)
+        XCTAssertEqual(decoded.fanRPM, 1234)
     }
 
     func testXPCDecodeRejectsCorruptData() {

@@ -104,6 +104,8 @@ private struct MenuBarSettingsSection: View {
                     }
                 }
 
+                Toggle(L10n.t("隐藏 Dock 图标"), isOn: Binding(get: { model.hideDockIcon }, set: { model.setHideDockIcon($0) }))
+
                 HStack(spacing: 10) {
                     Text(L10n.t("预览"))
                         .foregroundStyle(.secondary)
@@ -117,7 +119,7 @@ private struct MenuBarSettingsSection: View {
         } header: {
             Text(L10n.t("菜单栏"))
         } footer: {
-            Text(L10n.t("开启后窗口不可见时仍会保持采样。图形模式最多 3 个槽位，文字模式最多 2 个槽位；文字模式下数值在上、标签在下，网速槽位上下两行同字号显示上传和下载。"))
+            Text(L10n.t("开启后窗口不可见时仍会保持采样。图形模式最多 3 个槽位，文字模式最多 2 个槽位；文字模式下数值在上、标签在下，网速槽位上下两行同字号显示上传和下载。开启“隐藏 Dock 图标”后 App 不出现在程序坞，仍可从菜单栏指示器打开主窗口；关闭菜单栏指示器时会自动恢复 Dock 图标。"))
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -203,6 +205,18 @@ private struct MenuBarGraphic: View {
                 }
                 drawBar(down, x: x0, color: .blue)
                 drawBar(up, x: x0 + barWidth + gap, color: .purple)
+            case .fan:
+                let rpm = latest?.fanRPM
+                let running = (rpm ?? 0) > 0.5
+                let color: Color = rpm == nil ? Color.secondary.opacity(0.35) : (running ? .teal : Color.secondary)
+                let center = CGPoint(x: size.width / 2, y: size.height / 2)
+                for index in 0..<4 {
+                    let angle = CGFloat(index) * .pi / 2
+                    let transform = CGAffineTransform(translationX: center.x, y: center.y).rotated(by: angle)
+                    let blade = Path(ellipseIn: CGRect(x: -1.55, y: -6.65, width: 3.1, height: 4.8)).applying(transform)
+                    context.fill(blade, with: .color(color))
+                }
+                context.fill(Path(ellipseIn: CGRect(x: center.x - 1.7, y: center.y - 1.7, width: 3.4, height: 3.4)), with: .color(color))
             case .temperature:
                 let value = latest?.temperatureC
                 let color = temperatureColor(value)
@@ -257,6 +271,8 @@ private struct MenuBarText: View {
             return (Fmt.percent(latest?.power.gpu?.activeRatio), "GPU")
         case .temperature:
             return (Fmt.temperature(latest?.temperatureC), "TEMP")
+        case .fan:
+            return (Fmt.fanRPM(latest?.fanRPM), "RPM")
         case .network:
             return (
                 "↑\(Fmt.menuBarRate(latest?.power.network?.bytesOutPerSecond))",

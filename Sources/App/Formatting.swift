@@ -79,6 +79,12 @@ enum Fmt {
         return String(format: "%.0f°C", celsius)
     }
 
+    /// Fan speed without a unit, e.g. "1200" or "0".
+    static func fanRPM(_ rpm: Double?) -> String {
+        guard let rpm, rpm.isFinite else { return "—" }
+        return String(format: "%.0f", max(0, rpm))
+    }
+
     /// Two-line menu bar rate, e.g. "13.8 K/s" (matches system menu bar extras).
     static func menuBarRate(_ bytesPerSecond: Double?) -> String {
         guard let bytesPerSecond, bytesPerSecond.isFinite else { return "—" }

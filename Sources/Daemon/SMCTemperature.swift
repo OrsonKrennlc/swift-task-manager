@@ -43,6 +43,29 @@ final class SMCTemperature {
         return (average * 10).rounded() / 10
     }
 
+    /// Average fan speed in RPM across the machine's fans, or nil when no fan is present/readable.
+    /// Macs with a fan expose it as F0Ac, F1Ac, ... (actual RPM) and FNum for the fan count; machines
+    /// without a fan (MacBook Air) return nil.
+    func fanRPM() -> Double? {
+        guard connection != 0 else { return nil }
+        let count = fanCount()
+        guard count > 0 else { return nil }
+        let readings = (0..<min(count, 4)).compactMap { index -> Double? in
+            guard let rpm = value("F\(index)Ac"), rpm >= 0, rpm <= 20_000 else { return nil }
+            return rpm
+        }
+        guard !readings.isEmpty else { return nil }
+        return (readings.reduce(0, +) / Double(readings.count)).rounded()
+    }
+
+    private func fanCount() -> Int {
+        if let raw = value("FNum"), raw >= 1, raw <= 16 {
+            return Int(raw)
+        }
+        // Some SMC layouts only expose per-fan keys; probe the usual fan slots.
+        return (0..<4).contains { value("F\($0)Ac") != nil } ? 4 : 0
+    }
+
     /// Enumerates the SMC key table and returns the CPU die sensors that have a readable float value.
     static func discoveredCPUSensors(using smc: SMCTemperature) -> [String] {
         guard let countBytes = smc.call("#KEY", command: 5, size: 4) else { return [] }

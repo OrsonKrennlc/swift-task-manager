@@ -113,6 +113,7 @@ final class MenuBarController: NSObject {
             guard let network = latest?.power.network else { return nil }
             return (network.bytesInPerSecond) + (network.bytesOutPerSecond)
         case .temperature: return latest?.temperatureC
+        case .fan: return latest?.fanRPM
         }
     }
 
@@ -179,6 +180,31 @@ final class MenuBarController: NSObject {
             }
             bar(value: down, x: x0, color: .systemBlue)
             bar(value: up, x: x0 + barWidth + gap, color: .systemPurple)
+        case .fan:
+            let available = value != nil
+            let running = (value ?? 0) > 0.5
+            let color: NSColor = !available ? .tertiaryLabelColor : (running ? .systemTeal : .secondaryLabelColor)
+            let center = NSPoint(x: rect.midX, y: rect.midY)
+            // Four-blade fan with a hub; an idle fan is drawn in a quieter colour.
+            for index in 0..<4 {
+                let rotation = NSAffineTransform()
+                rotation.translateX(by: center.x, yBy: center.y)
+                rotation.rotate(byDegrees: CGFloat(index) * 90)
+                let t = rotation.transformStruct
+                let blade = NSBezierPath(
+                    roundedRect: NSRect(x: -1.55, y: 1.85, width: 3.1, height: 4.8),
+                    xRadius: 1.55,
+                    yRadius: 1.55
+                )
+                blade.transform(using: AffineTransform(
+                    m11: t.m11, m12: t.m12, m21: t.m21, m22: t.m22, tX: t.tX, tY: t.tY
+                ))
+                color.setFill()
+                blade.fill()
+            }
+            let hub = NSBezierPath(ovalIn: NSRect(x: center.x - 1.7, y: center.y - 1.7, width: 3.4, height: 3.4))
+            color.setFill()
+            hub.fill()
         case .temperature:
             let color = temperatureColor(value)
             // Thermometer: stem + bulb, liquid height follows the temperature (20...100 °C).
@@ -300,6 +326,8 @@ final class MenuBarController: NSObject {
             return (Fmt.percent(latest?.power.gpu?.activeRatio), "GPU")
         case .temperature:
             return (Fmt.temperature(latest?.temperatureC), "TEMP")
+        case .fan:
+            return (Fmt.fanRPM(latest?.fanRPM), "RPM")
         case .network:
             let up = Fmt.menuBarRate(latest?.power.network?.bytesOutPerSecond)
             let down = Fmt.menuBarRate(latest?.power.network?.bytesInPerSecond)
@@ -321,7 +349,7 @@ final class MenuBarController: NSObject {
         let popover = self.popover ?? NSPopover()
         popover.behavior = .transient
         popover.animates = false
-        popover.contentSize = NSSize(width: 240, height: 230)
+        popover.contentSize = NSSize(width: 240, height: 266)
         popover.contentViewController = NSHostingController(
             rootView: MenuBarPopoverView()
                 .environmentObject(model)
@@ -355,6 +383,7 @@ struct MenuBarPopoverView: View {
             metricRow(L10n.t("GPU 负载"), value: Fmt.percent(model.latest?.power.gpu?.activeRatio), color: Palette.gpu)
             metricRow(L10n.t("网络"), value: "↓ \(Fmt.shortRate(model.latest?.power.network?.bytesInPerSecond))  ↑ \(Fmt.shortRate(model.latest?.power.network?.bytesOutPerSecond))", color: Palette.network)
             metricRow(L10n.t("温度"), value: Fmt.temperature(model.temperatureC), color: Palette.thermal)
+            metricRow(L10n.t("风扇转速"), value: model.fanRPM.map { "\(Fmt.fanRPM($0)) RPM" } ?? "—", color: Palette.fan)
             metricRow(L10n.t("内存"), value: Fmt.percent(model.latest?.memory?.usageRatio), color: Palette.memory)
             Divider()
             HStack(spacing: 8) {

@@ -80,6 +80,7 @@ enum MenuBarMetric: String, CaseIterable, Identifiable {
     case gpu
     case network
     case temperature
+    case fan
 
     var id: String { rawValue }
 
@@ -90,6 +91,7 @@ enum MenuBarMetric: String, CaseIterable, Identifiable {
         case .gpu: L10n.t("GPU 负载")
         case .network: L10n.t("上下行网速")
         case .temperature: L10n.t("温度")
+        case .fan: L10n.t("风扇转速")
         }
     }
 }
@@ -114,6 +116,10 @@ enum MenuBarRefreshInterval: Int, CaseIterable, Identifiable {
 /// Single source of truth for the UI. Owns the helper connection, the latest snapshot, and bounded history.
 @MainActor
 final class MonitorModel: ObservableObject {
+    /// Shared instance so the app delegate can attach the menu bar item and activate sampling before
+    /// (or without) the main window scene appearing, which matters when the Dock icon is hidden.
+    static let shared = MonitorModel()
+
     // `latest` and `history` are refreshed through the coalesced `objectWillChange` in `publish()` so a fast
     // sample rate never drives more than four redraws per second.
     private(set) var latest: PerformanceSnapshot?
@@ -134,6 +140,8 @@ final class MonitorModel: ObservableObject {
     @Published private(set) var menuBarGraphicsSlots: [MenuBarMetric]
     @Published private(set) var menuBarTextSlots: [MenuBarMetric]
     @Published private(set) var menuBarRefreshInterval: MenuBarRefreshInterval
+    /// Hide the Dock icon while the menu bar indicator is enabled (accessory activation policy).
+    @Published private(set) var hideDockIcon: Bool
     /// Bumped whenever the interface language changes so views re-read every localized string.
     @Published private(set) var languageRevision = 0
     @Published var isWindowVisible = true
@@ -158,6 +166,7 @@ final class MonitorModel: ObservableObject {
     private static let menuBarGraphicsKey = "menuBarGraphicsSlots"
     private static let menuBarTextKey = "menuBarTextSlots"
     private static let menuBarIntervalKey = "menuBarRefreshSeconds"
+    private static let hideDockIconKey = "hideDockIcon"
     static let menuBarGraphicsSlotCount = 3
     static let menuBarTextSlotCount = 2
 
@@ -173,6 +182,7 @@ final class MonitorModel: ObservableObject {
         menuBarEnabled = defaults.bool(forKey: Self.menuBarEnabledKey)
         menuBarDisplayMode = MenuBarDisplayMode(rawValue: defaults.string(forKey: Self.menuBarModeKey) ?? "") ?? .graphics
         menuBarRefreshInterval = MenuBarRefreshInterval(rawValue: defaults.integer(forKey: Self.menuBarIntervalKey)) ?? .two
+        hideDockIcon = defaults.bool(forKey: Self.hideDockIconKey)
         let storedGraphics = (defaults.array(forKey: Self.menuBarGraphicsKey) as? [String])?.compactMap(MenuBarMetric.init(rawValue:))
         menuBarGraphicsSlots = Self.normalizedSlots(storedGraphics, count: Self.menuBarGraphicsSlotCount, fallback: [.cpu, .gpu, .network])
         let storedText = (defaults.array(forKey: Self.menuBarTextKey) as? [String])?.compactMap(MenuBarMetric.init(rawValue:))
@@ -211,6 +221,18 @@ final class MonitorModel: ObservableObject {
     }
 
     var temperatureC: Double? { latest?.temperatureC }
+    var fanRPM: Double? { latest?.fanRPM }
+
+    /// Whether the Dock icon should be hidden right now (only meaningful while the menu bar indicator is on).
+    var shouldHideDockIcon: Bool { menuBarEnabled && hideDockIcon }
+
+    private func applyDockIconPolicy() {
+        let policy: NSApplication.ActivationPolicy = shouldHideDockIcon ? .accessory : .regular
+        let app = NSApplication.shared
+        if app.activationPolicy() != policy {
+            app.setActivationPolicy(policy)
+        }
+    }
 
     private static func normalizedSlots(_ stored: [MenuBarMetric]?, count: Int, fallback: [MenuBarMetric]) -> [MenuBarMetric] {
         var slots = Array((stored ?? fallback).prefix(count))
@@ -222,6 +244,7 @@ final class MonitorModel: ObservableObject {
 
     /// Called once at launch.
     func activate() {
+        applyDockIconPolicy()
         helper.refreshServiceState()
         helper.beginMonitoring()
         switch helper.serviceState {
@@ -283,7 +306,15 @@ final class MonitorModel: ObservableObject {
         guard enabled != menuBarEnabled else { return }
         menuBarEnabled = enabled
         UserDefaults.standard.set(enabled, forKey: Self.menuBarEnabledKey)
+        applyDockIconPolicy()
         reconcileSampling()
+    }
+
+    func setHideDockIcon(_ hide: Bool) {
+        guard hide != hideDockIcon else { return }
+        hideDockIcon = hide
+        UserDefaults.standard.set(hide, forKey: Self.hideDockIconKey)
+        applyDockIconPolicy()
     }
 
     func setMenuBarDisplayMode(_ mode: MenuBarDisplayMode) {

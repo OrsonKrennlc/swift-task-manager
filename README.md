@@ -12,10 +12,10 @@
 - **GPU**：活跃度、频率、频率驻留。
 - **内存**：App、联动、压缩、已缓存、空闲和交换空间，以及内存压力等级。
 - **磁盘 / 网络**：读写与上下行吞吐、IOPS 与包速率。
-- **功耗**：CPU、GPU、神经网络引擎与整机估算功耗，以及各页共享的功耗曲线。
+- **功耗**：CPU、GPU、神经网络引擎、整机估算功耗与风扇转速，以及各页共享的功耗曲线。
 - **电池**：电量曲线（`powermetrics` 只提供当前电量百分比，不含充电状态和循环次数）。
-- **温度**：助手通过 AppleSMC 读取 CPU 芯片温度，在总览、CPU 页和菜单栏指示器中显示。
-- **菜单栏指示器**（默认关闭）：可在设置 › 通用 › 菜单栏开启，支持图形（最多 3 个槽位）和文字（最多 2 个槽位，网速槽位上下两行显示下载/上传）两种方式，可选 CPU 负载、GPU 负载、上下行网速、温度，刷新间隔 1/2/5 秒。
+- **温度与风扇**：助手通过 AppleSMC 读取 CPU 芯片温度与风扇转速；温度显示在总览、CPU 页和菜单栏指示器，风扇转速显示在功耗页、菜单栏指示器和弹窗。
+- **菜单栏指示器**（默认关闭）：可在设置 › 通用 › 菜单栏开启，支持图形（最多 3 个槽位）和文字（最多 2 个槽位，网速槽位上下两行显示下载/上传）两种方式，可选 CPU 负载、GPU 负载、上下行网速、温度、风扇转速，刷新间隔 1/2/5 秒；可同时开启“隐藏 Dock 图标”，让 App 不出现在程序坞。
 - **历史曲线**：1、5、15 分钟窗口，数据保留 15 分钟；图表最多 240 个点，长时间窗口自动降采样。
 - **采样间隔**：0.5、1、2、5 秒，默认 1 秒；也可以在菜单栏的“监控”菜单里切换。
 - **省电**：默认在窗口最小化、被完全遮挡或 App 隐藏时暂停采样，后台助手空闲约 10 秒后退出；可在设置里改为后台持续采样。无论哪种模式，退出 App 都会停止 `powermetrics` 并让助手退出。
@@ -122,7 +122,7 @@ TaskManager is a lightweight, native macOS performance monitor built with Swift 
 
 - **Requirements:** macOS 14.0+, Apple Silicon, Swift 6.4 / Xcode 27 to build.
 - **Install:** download either `TaskManager-0.2.0.dmg` or `TaskManager-0.2.0.pkg` from the [v0.2.0 release](https://github.com/OrsonKrennlc/swift-task-manager/releases/tag/v0.2.0). Open the DMG and drag `TaskManager.app` to Applications, or run the PKG installer. Right-click → Open the first time, then click **Register Background Service** and approve TaskManager in **System Settings › General › Login Items & Extensions**. The build is ad-hoc signed and not notarized.
-- **UI:** System / 中文 / English, System / Light / Dark, all switchable in Settings without relaunch. Optional menu bar indicator (graphics or text) and CPU temperature readout.
+- **UI:** System / 中文 / English, System / Light / Dark, all switchable in Settings without relaunch. Optional menu bar indicator (graphics or text) with CPU load, GPU load, network throughput, temperature and fan speed; optionally hide the Dock icon while the indicator is on.
 - **Build from source:** `./Scripts/build-app.sh`, then open `build/TaskManager.app`. Run tests with `swift test`.
 
 ## License

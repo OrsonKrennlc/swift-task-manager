@@ -22,6 +22,7 @@ enum Palette {
     static let power = Color.yellow
     static let battery = Color.mint
     static let thermal = Color.pink
+    static let fan = Color.teal
 
     static func color(for page: SidebarPage) -> Color {
         switch page {
