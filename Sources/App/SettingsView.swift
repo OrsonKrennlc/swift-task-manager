@@ -14,7 +14,7 @@ struct SettingsView: View {
             AboutSettings()
                 .tabItem { Label(L10n.t("关于"), systemImage: "info.circle") }
         }
-        .frame(width: 500, height: 500)
+        .frame(width: 500, height: 560)
         .environment(\.languageRevision, model.languageRevision)
     }
 }
@@ -67,9 +67,188 @@ private struct GeneralSettings: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
+
+            MenuBarSettingsSection()
         }
         .formStyle(.grouped)
         .padding(.top, 4)
+    }
+}
+
+private struct MenuBarSettingsSection: View {
+    @EnvironmentObject private var model: MonitorModel
+
+    var body: some View {
+        Section {
+            Toggle(L10n.t("在菜单栏显示性能指示器"), isOn: Binding(get: { model.menuBarEnabled }, set: { model.setMenuBarEnabled($0) }))
+            if model.menuBarEnabled {
+                Picker(L10n.t("显示方式"), selection: Binding(get: { model.menuBarDisplayMode }, set: { model.setMenuBarDisplayMode($0) })) {
+                    ForEach(MenuBarDisplayMode.allCases) { mode in
+                        Text(mode.title).tag(mode)
+                    }
+                }
+                .pickerStyle(.segmented)
+
+                let slots = model.menuBarDisplayMode == .graphics ? model.menuBarGraphicsSlots : model.menuBarTextSlots
+                ForEach(Array(slots.enumerated()), id: \.offset) { index, metric in
+                    Picker(L10n.f("槽位 %@", ["\(index + 1)"]), selection: Binding(get: { metric }, set: { model.setMenuBarSlot(index, metric: $0, for: model.menuBarDisplayMode) })) {
+                        ForEach(MenuBarMetric.allCases) { option in
+                            Text(option.title).tag(option)
+                        }
+                    }
+                }
+
+                Picker(L10n.t("刷新间隔"), selection: Binding(get: { model.menuBarRefreshInterval }, set: { model.setMenuBarRefreshInterval($0) })) {
+                    ForEach(MenuBarRefreshInterval.allCases) { interval in
+                        Text(interval.title).tag(interval)
+                    }
+                }
+
+                HStack(spacing: 10) {
+                    Text(L10n.t("预览"))
+                        .foregroundStyle(.secondary)
+                    MenuBarPreview()
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                    Spacer()
+                }
+            }
+        } header: {
+            Text(L10n.t("菜单栏"))
+        } footer: {
+            Text(L10n.t("开启后窗口不可见时仍会保持采样。图形模式最多 3 个槽位，文字模式最多 2 个槽位；文字模式下网速槽位上下两行分别显示下载和上传。"))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+    }
+}
+
+/// Live preview of the menu bar readout using the current sample.
+private struct MenuBarPreview: View {
+    @EnvironmentObject private var model: MonitorModel
+
+    var body: some View {
+        let latest = model.latest
+        if model.menuBarDisplayMode == .graphics {
+            let visible = model.menuBarGraphicsSlots.filter { $0 != .none }
+            if visible.isEmpty {
+                Text(L10n.t("未选择指标"))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            } else {
+                HStack(spacing: 4) {
+                    ForEach(Array(visible.enumerated()), id: \.offset) { _, metric in
+                        MenuBarGraphic(metric: metric, latest: latest)
+                            .frame(width: 14, height: 14)
+                    }
+                }
+            }
+        } else {
+            let visible = model.menuBarTextSlots.filter { $0 != .none }
+            if visible.isEmpty {
+                Text(L10n.t("未选择指标"))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            } else {
+                HStack(spacing: 5) {
+                    ForEach(Array(visible.enumerated()), id: \.offset) { _, metric in
+                        MenuBarText(metric: metric, latest: latest)
+                    }
+                }
+            }
+        }
+    }
+}
+
+private struct MenuBarGraphic: View {
+    let metric: MenuBarMetric
+    let latest: PerformanceSnapshot?
+
+    var body: some View {
+        Canvas { context, size in
+            let rect = CGRect(origin: .zero, size: size)
+            switch metric {
+            case .cpu, .gpu:
+                let color: Color = metric == .cpu ? .accentColor : .indigo
+                let ratio = max(0, min(1, (metric == .cpu ? latest?.power.cpuUsage : latest?.power.gpu?.activeRatio) ?? 0))
+                let lineWidth: CGFloat = 1.8
+                let ring = rect.insetBy(dx: lineWidth / 2 + 0.5, dy: lineWidth / 2 + 0.5)
+                let hasValue = (metric == .cpu ? latest?.power.cpuUsage : latest?.power.gpu?.activeRatio) != nil
+                context.stroke(Path(ellipseIn: ring), with: .color(hasValue ? color.opacity(0.22) : Color.secondary.opacity(0.35)), lineWidth: lineWidth)
+                if hasValue, ratio > 0.001 {
+                    var path = Path()
+                    let center = CGPoint(x: ring.midX, y: ring.midY)
+                    path.addArc(center: center, radius: ring.width / 2, startAngle: .degrees(-90), endAngle: .degrees(-90 + 360 * ratio), clockwise: false)
+                    context.stroke(path, with: .color(color), style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+                }
+            case .network:
+                let down = latest?.power.network?.bytesInPerSecond ?? 0
+                let up = latest?.power.network?.bytesOutPerSecond ?? 0
+                let available = latest?.power.network != nil
+                let maxValue = max(down, up, 1)
+                let barWidth: CGFloat = 3.2
+                let gap: CGFloat = 2.6
+                let x0 = rect.midX - (barWidth * 2 + gap) / 2
+                func drawBar(_ value: Double, x: CGFloat, color: Color) {
+                    let fraction = available ? max(0.08, min(1, value / maxValue)) : 0.08
+                    let height = max(2, (rect.height - 2) * fraction)
+                    let bar = CGRect(x: x, y: rect.minY + 1, width: barWidth, height: height)
+                    context.fill(Path(roundedRect: bar, cornerRadius: 1), with: .color(available ? color : Color.secondary.opacity(0.35)))
+                }
+                drawBar(down, x: x0, color: .blue)
+                drawBar(up, x: x0 + barWidth + gap, color: .purple)
+            case .temperature:
+                let value = latest?.temperatureC
+                let color = temperatureColor(value)
+                let fraction: CGFloat = value.map { CGFloat(max(0.12, min(1, ($0 - 20) / 80))) } ?? 0.12
+                let stemWidth: CGFloat = 4.2
+                let stemRect = CGRect(x: rect.midX - stemWidth / 2, y: rect.minY + 3.2, width: stemWidth, height: rect.height - 4.6)
+                context.fill(Path(roundedRect: stemRect, cornerRadius: stemWidth / 2), with: .color(value == nil ? Color.secondary.opacity(0.25) : color.opacity(0.25)))
+                let fillHeight = max(stemWidth, stemRect.height * fraction)
+                let fillRect = CGRect(x: stemRect.minX + 0.9, y: stemRect.minY + 0.9, width: stemWidth - 1.8, height: max(2, fillHeight - 1.8))
+                context.fill(Path(roundedRect: fillRect, cornerRadius: (stemWidth - 1.8) / 2), with: .color(value == nil ? Color.secondary.opacity(0.5) : color))
+                let bulbRadius: CGFloat = 3.1
+                let bulb = CGRect(x: rect.midX - bulbRadius, y: rect.minY + 0.6, width: bulbRadius * 2, height: bulbRadius * 2)
+                context.fill(Path(ellipseIn: bulb), with: .color(value == nil ? Color.secondary.opacity(0.5) : color))
+            case .none:
+                break
+            }
+        }
+    }
+
+    private func temperatureColor(_ celsius: Double?) -> Color {
+        guard let celsius else { return .secondary }
+        if celsius >= 90 { return .red }
+        if celsius >= 75 { return .orange }
+        return .green
+    }
+}
+
+private struct MenuBarText: View {
+    let metric: MenuBarMetric
+    let latest: PerformanceSnapshot?
+
+    var body: some View {
+        Group {
+            switch metric {
+            case .cpu:
+                Text("CPU \(latest?.power.cpuUsage.map { Fmt.percent($0) } ?? "—")")
+            case .gpu:
+                Text("GPU \(latest?.power.gpu.map { Fmt.percent($0.activeRatio) } ?? "—")")
+            case .temperature:
+                Text(Fmt.temperature(latest?.temperatureC))
+            case .network:
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("↓\(latest?.power.network.map { Fmt.shortRate($0.bytesInPerSecond) } ?? "—")")
+                    Text("↑\(latest?.power.network.map { Fmt.shortRate($0.bytesOutPerSecond) } ?? "—")")
+                }
+            case .none:
+                EmptyView()
+            }
+        }
+        .font(.system(size: 11, weight: .medium).monospacedDigit())
+        .foregroundStyle(.primary)
     }
 }
 

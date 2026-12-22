@@ -32,14 +32,14 @@ enum SidebarPage: String, CaseIterable, Identifiable, Hashable {
 
     var symbol: String {
         switch self {
-        case .overview: "gauge.with.dots.needle.50percent"
+        case .overview: Symbol.resolve("gauge.with.dots.needle.50percent", "gauge")
         case .cpu: "cpu"
-        case .gpu: "sparkles.rectangle.stack"
+        case .gpu: Symbol.resolve("sparkles.rectangle.stack", "cpu")
         case .memory: "memorychip"
         case .disk: "internaldrive"
         case .network: "network"
         case .power: "bolt"
-        case .battery: "battery.75percent"
+        case .battery: Symbol.resolve("battery.75percent", "battery.75")
         }
     }
 }
@@ -56,6 +56,57 @@ enum HistoryWindow: Int, CaseIterable, Identifiable, Codable {
         case .minute: L10n.t("1 分钟")
         case .fiveMinutes: L10n.t("5 分钟")
         case .fifteenMinutes: L10n.t("15 分钟")
+        }
+    }
+}
+
+enum MenuBarDisplayMode: String, CaseIterable, Identifiable {
+    case graphics
+    case text
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .graphics: L10n.t("图形")
+        case .text: L10n.t("文字")
+        }
+    }
+}
+
+enum MenuBarMetric: String, CaseIterable, Identifiable {
+    case none
+    case cpu
+    case gpu
+    case network
+    case temperature
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .none: L10n.t("不显示")
+        case .cpu: L10n.t("CPU 负载")
+        case .gpu: L10n.t("GPU 负载")
+        case .network: L10n.t("上下行网速")
+        case .temperature: L10n.t("温度")
+        }
+    }
+}
+
+enum MenuBarRefreshInterval: Int, CaseIterable, Identifiable {
+    case one = 1
+    case two = 2
+    case five = 5
+
+    var id: Int { rawValue }
+    var seconds: TimeInterval { TimeInterval(rawValue) }
+
+    var title: String {
+        switch self {
+        case .one: L10n.t("1 秒")
+        case .two: L10n.t("2 秒")
+        case .five: L10n.t("5 秒")
         }
     }
 }
@@ -78,9 +129,16 @@ final class MonitorModel: ObservableObject {
     @Published private(set) var keepSamplingInBackground: Bool
     @Published private(set) var appearance: AppearanceMode
     @Published private(set) var language: AppLanguage
+    @Published private(set) var menuBarEnabled: Bool
+    @Published private(set) var menuBarDisplayMode: MenuBarDisplayMode
+    @Published private(set) var menuBarGraphicsSlots: [MenuBarMetric]
+    @Published private(set) var menuBarTextSlots: [MenuBarMetric]
+    @Published private(set) var menuBarRefreshInterval: MenuBarRefreshInterval
     /// Bumped whenever the interface language changes so views re-read every localized string.
     @Published private(set) var languageRevision = 0
     @Published var isWindowVisible = true
+    /// Temporary pause requested from the menu bar popover; cleared when sampling is resumed.
+    @Published private(set) var isManuallyPaused = false
     @Published private(set) var machine: MachineInfo = MemoryReader.machineInfo()
     private(set) var hasReceivedSample = false
 
@@ -95,6 +153,13 @@ final class MonitorModel: ObservableObject {
     private static let pageKey = "selectedPage"
     private static let appearanceKey = "appearanceMode"
     private static let languageKey = "interfaceLanguage"
+    private static let menuBarEnabledKey = "menuBarEnabled"
+    private static let menuBarModeKey = "menuBarDisplayMode"
+    private static let menuBarGraphicsKey = "menuBarGraphicsSlots"
+    private static let menuBarTextKey = "menuBarTextSlots"
+    private static let menuBarIntervalKey = "menuBarRefreshSeconds"
+    static let menuBarGraphicsSlotCount = 3
+    static let menuBarTextSlotCount = 2
 
     init() {
         let defaults = UserDefaults.standard
@@ -105,6 +170,13 @@ final class MonitorModel: ObservableObject {
         keepSamplingInBackground = defaults.bool(forKey: Self.backgroundKey)
         appearance = AppearanceMode(rawValue: defaults.string(forKey: Self.appearanceKey) ?? "") ?? .system
         language = AppLanguage(rawValue: defaults.string(forKey: Self.languageKey) ?? "") ?? .system
+        menuBarEnabled = defaults.bool(forKey: Self.menuBarEnabledKey)
+        menuBarDisplayMode = MenuBarDisplayMode(rawValue: defaults.string(forKey: Self.menuBarModeKey) ?? "") ?? .graphics
+        menuBarRefreshInterval = MenuBarRefreshInterval(rawValue: defaults.integer(forKey: Self.menuBarIntervalKey)) ?? .two
+        let storedGraphics = (defaults.array(forKey: Self.menuBarGraphicsKey) as? [String])?.compactMap(MenuBarMetric.init(rawValue:))
+        menuBarGraphicsSlots = Self.normalizedSlots(storedGraphics, count: Self.menuBarGraphicsSlotCount, fallback: [.cpu, .gpu, .network])
+        let storedText = (defaults.array(forKey: Self.menuBarTextKey) as? [String])?.compactMap(MenuBarMetric.init(rawValue:))
+        menuBarTextSlots = Self.normalizedSlots(storedText, count: Self.menuBarTextSlotCount, fallback: [.cpu, .network])
         if let storedPage = defaults.string(forKey: Self.pageKey), let restored = SidebarPage(rawValue: storedPage) {
             page = restored
         }
@@ -123,7 +195,27 @@ final class MonitorModel: ObservableObject {
     var serviceState: HelperConnection.ServiceState { helper.serviceState }
 
     var shouldSample: Bool {
-        isWindowVisible || keepSamplingInBackground
+        !isManuallyPaused && (isWindowVisible || keepSamplingInBackground || menuBarEnabled)
+    }
+
+    func toggleSamplingPaused() {
+        isManuallyPaused.toggle()
+        reconcileSampling()
+    }
+
+    /// Effective sampling interval: the menu bar indicator can ask for a faster refresh than the selected rate.
+    var effectiveSampleIntervalMilliseconds: Int {
+        let base = sampleRate.rawValue
+        guard menuBarEnabled else { return base }
+        return min(base, menuBarRefreshInterval.rawValue * 1000)
+    }
+
+    var temperatureC: Double? { latest?.temperatureC }
+
+    private static func normalizedSlots(_ stored: [MenuBarMetric]?, count: Int, fallback: [MenuBarMetric]) -> [MenuBarMetric] {
+        var slots = Array((stored ?? fallback).prefix(count))
+        while slots.count < count { slots.append(.none) }
+        return slots
     }
 
     // MARK: Lifecycle
@@ -149,6 +241,7 @@ final class MonitorModel: ObservableObject {
 
     func windowVisibilityChanged(_ visible: Bool, force: Bool = false) {
         guard force || isWindowVisible != visible else { return }
+        if visible { isManuallyPaused = false }
         if isWindowVisible != visible {
             log.info("window visibility: \(self.isWindowVisible, privacy: .public) -> \(visible, privacy: .public)")
         }
@@ -162,7 +255,7 @@ final class MonitorModel: ObservableObject {
             return
         }
         if shouldSample {
-            helper.startSampling(intervalMilliseconds: sampleRate.rawValue)
+            helper.startSampling(intervalMilliseconds: effectiveSampleIntervalMilliseconds)
         } else if helper.samplingState != .idle {
             // Also cancels a start that is still in flight, so hiding the window mid-launch never
             // leaves powermetrics running.
@@ -182,7 +275,42 @@ final class MonitorModel: ObservableObject {
         sampleRate = rate
         UserDefaults.standard.set(rate.rawValue, forKey: Self.rateKey)
         if shouldSample, helper.serviceState == .enabled {
-            helper.startSampling(intervalMilliseconds: rate.rawValue)
+            helper.startSampling(intervalMilliseconds: effectiveSampleIntervalMilliseconds)
+        }
+    }
+
+    func setMenuBarEnabled(_ enabled: Bool) {
+        guard enabled != menuBarEnabled else { return }
+        menuBarEnabled = enabled
+        UserDefaults.standard.set(enabled, forKey: Self.menuBarEnabledKey)
+        reconcileSampling()
+    }
+
+    func setMenuBarDisplayMode(_ mode: MenuBarDisplayMode) {
+        guard mode != menuBarDisplayMode else { return }
+        menuBarDisplayMode = mode
+        UserDefaults.standard.set(mode.rawValue, forKey: Self.menuBarModeKey)
+    }
+
+    func setMenuBarRefreshInterval(_ interval: MenuBarRefreshInterval) {
+        guard interval != menuBarRefreshInterval else { return }
+        menuBarRefreshInterval = interval
+        UserDefaults.standard.set(interval.rawValue, forKey: Self.menuBarIntervalKey)
+        if shouldSample, helper.serviceState == .enabled {
+            helper.startSampling(intervalMilliseconds: effectiveSampleIntervalMilliseconds)
+        }
+    }
+
+    func setMenuBarSlot(_ slot: Int, metric: MenuBarMetric, for mode: MenuBarDisplayMode) {
+        switch mode {
+        case .graphics:
+            guard menuBarGraphicsSlots.indices.contains(slot), menuBarGraphicsSlots[slot] != metric else { return }
+            menuBarGraphicsSlots[slot] = metric
+            UserDefaults.standard.set(menuBarGraphicsSlots.map(\.rawValue), forKey: Self.menuBarGraphicsKey)
+        case .text:
+            guard menuBarTextSlots.indices.contains(slot), menuBarTextSlots[slot] != metric else { return }
+            menuBarTextSlots[slot] = metric
+            UserDefaults.standard.set(menuBarTextSlots.map(\.rawValue), forKey: Self.menuBarTextKey)
         }
     }
 

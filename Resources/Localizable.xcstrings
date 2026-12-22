@@ -321,6 +321,38 @@
         }
       }
     },
+    "CPU 温度 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CPU temperature %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CPU 温度 %@"
+          }
+        }
+      }
+    },
+    "CPU 负载": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CPU usage"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CPU 负载"
+          }
+        }
+      }
+    },
     "GPU 功耗": {
       "localizations": {
         "en": {
@@ -365,6 +397,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "GPU 活跃度"
+          }
+        }
+      }
+    },
+    "GPU 负载": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GPU usage"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GPU 负载"
           }
         }
       }
@@ -497,6 +545,22 @@
         }
       }
     },
+    "上下行网速": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Network throughput"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上下行网速"
+          }
+        }
+      }
+    },
     "上传": {
       "localizations": {
         "en": {
@@ -541,6 +605,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "不可用"
+          }
+        }
+      }
+    },
+    "不显示": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不显示"
           }
         }
       }
@@ -765,6 +845,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "写入"
+          }
+        }
+      }
+    },
+    "刷新间隔": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refresh interval"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "刷新间隔"
           }
         }
       }
@@ -1073,6 +1169,22 @@
         }
       }
     },
+    "图形": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Graphics"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "图形"
+          }
+        }
+      }
+    },
     "在“允许在后台运行”列表中找到 TaskManager，打开右侧的开关。": {
       "localizations": {
         "en": {
@@ -1101,6 +1213,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "在“登录项与扩展”中查看"
+          }
+        }
+      }
+    },
+    "在菜单栏显示性能指示器": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show performance indicator in the menu bar"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在菜单栏显示性能指示器"
           }
         }
       }
@@ -1265,6 +1393,22 @@
         }
       }
     },
+    "开启后窗口不可见时仍会保持采样。图形模式最多 3 个槽位，文字模式最多 2 个槽位；文字模式下网速槽位上下两行分别显示下载和上传。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When on, sampling continues while the window is hidden. Graphics mode has up to 3 slots; text mode has up to 2 slots. In text mode the network slot stacks download above upload."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开启后窗口不可见时仍会保持采样。图形模式最多 3 个槽位，文字模式最多 2 个槽位；文字模式下网速槽位上下两行分别显示下载和上传。"
+          }
+        }
+      }
+    },
     "开始采样": {
       "localizations": {
         "en": {
@@ -1425,6 +1569,22 @@
         }
       }
     },
+    "打开主窗口": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Main Window"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开主窗口"
+          }
+        }
+      }
+    },
     "打开设置": {
       "localizations": {
         "en": {
@@ -1501,6 +1661,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "整机估算功耗"
+          }
+        }
+      }
+    },
+    "文字": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文字"
           }
         }
       }
@@ -1597,6 +1773,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "时间范围"
+          }
+        }
+      }
+    },
+    "显示方式": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Display"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示方式"
+          }
+        }
+      }
+    },
+    "暂停": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂停"
           }
         }
       }
@@ -1793,6 +2001,22 @@
         }
       }
     },
+    "未选择指标": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No metrics selected"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未选择指标"
+          }
+        }
+      }
+    },
     "机型": {
       "localizations": {
         "en": {
@@ -1869,6 +2093,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "核心集群"
+          }
+        }
+      }
+    },
+    "槽位 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slot %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "槽位 %@"
           }
         }
       }
@@ -2013,6 +2253,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "深色"
+          }
+        }
+      }
+    },
+    "温度": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temperature"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "温度"
           }
         }
       }
@@ -2465,6 +2721,22 @@
         }
       }
     },
+    "继续": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resume"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "继续"
+          }
+        }
+      }
+    },
     "网络": {
       "localizations": {
         "en": {
@@ -2557,6 +2829,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "色彩模式"
+          }
+        }
+      }
+    },
+    "菜单栏": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menu Bar"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "菜单栏"
           }
         }
       }
@@ -2705,6 +2993,22 @@
         }
       }
     },
+    "退出": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quit"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "退出"
+          }
+        }
+      }
+    },
     "通用": {
       "localizations": {
         "en": {
@@ -2749,6 +3053,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "采样"
+          }
+        }
+      }
+    },
+    "采样中": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sampling"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "采样中"
           }
         }
       }
@@ -2925,6 +3245,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "需要注册后台服务"
+          }
+        }
+      }
+    },
+    "预览": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preview"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "预览"
           }
         }
       }

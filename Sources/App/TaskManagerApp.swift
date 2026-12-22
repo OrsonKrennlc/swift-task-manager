@@ -16,6 +16,7 @@ struct TaskManagerApp: App {
                 .frame(minWidth: 900, minHeight: 600)
                 .onAppear {
                     appDelegate.model = model
+                    appDelegate.attachMenuBarIfNeeded()
                     model.activate()
                 }
         }
@@ -42,9 +43,11 @@ struct TaskManagerApp: App {
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     weak var model: MonitorModel?
+    private var menuBarController: MenuBarController?
     private var observers: [NSObjectProtocol] = []
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        attachMenuBarIfNeeded()
         let center = NotificationCenter.default
         let names: [Notification.Name] = [
             NSWindow.didMiniaturizeNotification,
@@ -69,6 +72,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 self?.reevaluateWindowVisibility(force: true)
             }
         }
+    }
+
+    func attachMenuBarIfNeeded() {
+        guard let model, menuBarController == nil else { return }
+        menuBarController = MenuBarController(model: model)
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {

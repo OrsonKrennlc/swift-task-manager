@@ -74,6 +74,21 @@ enum Fmt {
         return L10n.f("%.0f 个/秒", value)
     }
 
+    static func temperature(_ celsius: Double?) -> String {
+        guard let celsius, celsius.isFinite else { return "—" }
+        return String(format: "%.0f°C", celsius)
+    }
+
+    /// Very short byte-rate label for the menu bar (no "/s" suffix).
+    static func shortRate(_ bytesPerSecond: Double?) -> String {
+        guard let bytesPerSecond, bytesPerSecond.isFinite else { return "—" }
+        let value = max(0, bytesPerSecond)
+        if value >= 1_073_741_824 { return String(format: "%.1fG", value / 1_073_741_824) }
+        if value >= 1_048_576 { return String(format: "%.1fM", value / 1_048_576) }
+        if value >= 1024 { return String(format: "%.0fK", value / 1024) }
+        return String(format: "%.0fB", value)
+    }
+
     static func clock(_ date: Date) -> String {
         let style = Date.FormatStyle(locale: L10n.language.locale).hour().minute().second()
         return date.formatted(style)

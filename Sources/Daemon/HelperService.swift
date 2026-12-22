@@ -42,6 +42,7 @@ final class HelperService: NSObject, TaskManagerHelperProtocol {
     private var process: PowermetricsProcess?
     private var intervalMilliseconds = 0
     private var sequence: UInt64 = 0
+    private let smc = SMCTemperature()
 
     init(client: NSXPCConnection) {
         self.client = client
@@ -131,7 +132,8 @@ final class HelperService: NSObject, TaskManagerHelperProtocol {
             date: Date(),
             power: sample,
             memory: MemoryReader.read(),
-            interval: interval
+            interval: interval,
+            temperatureC: smc.cpuTemperature()
         )
         guard let encoded = XPCCoding.encode(snapshot) else { return }
         let proxy = target?.remoteObjectProxyWithErrorHandler { error in

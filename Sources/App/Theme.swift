@@ -1,5 +1,16 @@
 import SwiftUI
+import AppKit
 import TaskManagerCore
+
+/// Resolves an SF Symbol that exists on the running macOS version, falling back to older equivalents.
+enum Symbol {
+    static func resolve(_ candidates: String...) -> String {
+        for name in candidates where NSImage(systemSymbolName: name, accessibilityDescription: nil) != nil {
+            return name
+        }
+        return candidates.last ?? "questionmark"
+    }
+}
 
 /// Semantic accent colors per performance domain. System colors adapt to light/dark and accessibility settings.
 enum Palette {

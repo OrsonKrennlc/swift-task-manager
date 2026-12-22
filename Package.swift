@@ -3,7 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "TaskManager",
-    platforms: [.macOS(.v27)],
+    platforms: [.macOS(.v14)],
     products: [
         .library(name: "TaskManagerCore", targets: ["TaskManagerCore"]),
         .executable(name: "TaskManager", targets: ["TaskManager"]),

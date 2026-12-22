@@ -7,6 +7,8 @@ public enum HelperConstants {
     public static let daemonPlistName = "com.m1.TaskManager.helper.plist"
     public static let appBundleIdentifier = "com.m1.TaskManager"
     public static let appExecutableName = "TaskManager"
+    /// Bumped whenever the helper binary changes; the app re-registers the daemon on mismatch.
+    public static let helperVersion = "0.2.0"
 }
 
 /// One CPU frequency residency bucket reported by powermetrics.
@@ -184,13 +186,16 @@ public struct PerformanceSnapshot: Codable, Hashable, Sendable {
     public var power: PowerSample
     public var memory: MemorySample?
     public var interval: Double
+    /// CPU die temperature in degrees Celsius, read from the SMC by the helper. nil when unavailable.
+    public var temperatureC: Double?
 
-    public init(sequence: UInt64, date: Date, power: PowerSample, memory: MemorySample?, interval: Double) {
+    public init(sequence: UInt64, date: Date, power: PowerSample, memory: MemorySample?, interval: Double, temperatureC: Double? = nil) {
         self.sequence = sequence
         self.date = date
         self.power = power
         self.memory = memory
         self.interval = interval
+        self.temperatureC = temperatureC
     }
 }
 

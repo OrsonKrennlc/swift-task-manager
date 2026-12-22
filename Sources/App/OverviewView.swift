@@ -20,7 +20,7 @@ struct OverviewView: View {
                 DiskTile(points: points, latest: latest)
                 NetworkTile(points: points, latest: latest)
                 PowerTile(points: points, latest: latest)
-                ThermalTile(latest: latest)
+                ThermalTile(latest: latest, temperature: latest?.temperatureC)
                 SamplingTile(latest: latest)
             }
             .padding(20)
@@ -229,6 +229,7 @@ private func powerBreakdown(_ power: PowerSample?) -> String {
 
 private struct ThermalTile: View {
     let latest: PerformanceSnapshot?
+    let temperature: Double?
 
     var body: some View {
         OverviewTile(title: L10n.t("热压力"), symbol: "thermometer.medium", color: Palette.thermal) {
@@ -242,6 +243,10 @@ private struct ThermalTile: View {
                     .font(.title2)
                     .foregroundStyle(Palette.thermalColor(pressure))
             }
+            Text(L10n.f("CPU 温度 %@", [Fmt.temperature(temperature)]))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
             Text(L10n.t("由 powermetrics 报告的系统热压力等级。"))
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -316,7 +321,7 @@ struct CPUPageView: View {
             let points = model.points()
             let power = model.latest?.power
             VStack(alignment: .leading, spacing: 18) {
-                HStack(spacing: 14) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 14)], alignment: .leading, spacing: 14) {
                     MetricCard {
                         MetricReadout(title: L10n.t("总占用"), value: Fmt.percent(power?.cpuUsage), color: Palette.cpu, symbol: "cpu")
                     }
@@ -325,6 +330,9 @@ struct CPUPageView: View {
                     }
                     MetricCard {
                         MetricReadout(title: L10n.t("CPU 功耗"), value: Fmt.watts(power?.cpuPower), color: Palette.cpu, symbol: "bolt")
+                    }
+                    MetricCard {
+                        MetricReadout(title: L10n.t("温度"), value: Fmt.temperature(model.temperatureC), color: Palette.thermal, symbol: "thermometer.medium")
                     }
                     MetricCard {
                         MetricReadout(title: L10n.t("逻辑核心"), value: "\(power?.clusters.reduce(0) { $0 + $1.cores.count } ?? model.machine.logicalCPUs)", color: Palette.cpu, symbol: "square.grid.2x2")

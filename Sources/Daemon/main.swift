@@ -26,6 +26,6 @@ guard geteuid() == 0 else {
 let listener = NSXPCListener(machServiceName: HelperConstants.machServiceName)
 let delegate = HelperDelegate()
 listener.delegate = delegate
-log.info("helper listening on \(HelperConstants.machServiceName, privacy: .public)")
+log.info("helper listening on \(HelperConstants.machServiceName, privacy: .public) v\(HelperConstants.helperVersion, privacy: .public)")
 listener.activate()
 dispatchMain()

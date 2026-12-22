@@ -38,6 +38,7 @@ final class HelperConnection: NSObject, ObservableObject {
     private var watchdog: Timer?
     private var samplingAttemptAt = Date.distantPast
     private var retriedStaleConnection = false
+    private static let helperVersionKey = "registeredHelperVersion"
 
     // MARK: Registration
 
@@ -47,6 +48,9 @@ final class HelperConnection: NSObject, ObservableObject {
 
     func refreshServiceState() {
         let status = service.status
+        if status == .enabled {
+            reRegisterIfHelperChanged()
+        }
         let newState: ServiceState
         switch status {
         case .enabled:
@@ -74,6 +78,7 @@ final class HelperConnection: NSObject, ObservableObject {
         do {
             try service.register()
             lastError = nil
+            UserDefaults.standard.set(HelperConstants.helperVersion, forKey: Self.helperVersionKey)
         } catch {
             let nsError = error as NSError
             log.error("SMAppService register failed: \(nsError.domain, privacy: .public) \(nsError.code) \(nsError.localizedDescription, privacy: .public)")
@@ -87,6 +92,7 @@ final class HelperConnection: NSObject, ObservableObject {
         do {
             try service.unregister()
             lastError = nil
+            UserDefaults.standard.removeObject(forKey: Self.helperVersionKey)
         } catch {
             let nsError = error as NSError
             log.error("unregister failed: \(nsError.domain) \(nsError.code) \(nsError.localizedDescription, privacy: .public)")
@@ -106,6 +112,34 @@ final class HelperConnection: NSObject, ObservableObject {
         case 10: return LocalizedText(key: "后台服务已注册。")
         case 11: return LocalizedText(key: "当前用户或系统设置拒绝启用后台服务。请在“登录项与扩展”中允许。")
         default: return LocalizedText(key: "注册后台服务失败：%@（%@）", arguments: [error.localizedDescription, "\(error.code)"])
+        }
+    }
+
+    /// The helper binary is rebuilt with every release. With ad-hoc signing launchd rejects the old
+    /// registration once the binary changes (LWCR), so re-register it once so the system can ask for
+    /// approval again instead of silently failing to launch.
+    private func reRegisterIfHelperChanged() {
+        let defaults = UserDefaults.standard
+        guard let recorded = defaults.string(forKey: Self.helperVersionKey) else {
+            // First launch after upgrading from a build that did not record a version: adopt the
+            // current binary if it is already approved, otherwise re-register once.
+            defaults.set(HelperConstants.helperVersion, forKey: Self.helperVersionKey)
+            return
+        }
+        guard recorded != HelperConstants.helperVersion else { return }
+        log.info("helper changed \(recorded, privacy: .public) -> \(HelperConstants.helperVersion, privacy: .public); re-registering")
+        defaults.set(HelperConstants.helperVersion, forKey: Self.helperVersionKey)
+        stopSampling()
+        do {
+            try service.unregister()
+        } catch {
+            log.info("unregister during helper update failed: \(error.localizedDescription, privacy: .public)")
+        }
+        do {
+            try service.register()
+        } catch {
+            log.error("re-register after helper update failed: \(error.localizedDescription, privacy: .public)")
+            lastError = describe(registrationError: error as NSError)
         }
     }
 
