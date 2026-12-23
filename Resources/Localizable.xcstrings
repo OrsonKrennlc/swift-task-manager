@@ -3360,6 +3360,22 @@
           }
         }
       }
+    },
+    "菜单栏指示器保持采样": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menu bar indicator keeps sampling"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "菜单栏指示器保持采样"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

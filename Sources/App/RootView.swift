@@ -229,7 +229,7 @@ private struct ServiceStatusFooter: View {
 
     private var detail: String {
         switch helper.serviceState {
-        case .enabled: L10n.t(model.keepSamplingInBackground ? "窗口隐藏时继续采样" : "窗口隐藏时暂停采样")
+        case .enabled: L10n.t(model.menuBarEnabled ? "菜单栏指示器保持采样" : "窗口隐藏时暂停采样")
         case .requiresApproval: L10n.t("点击查看如何批准")
         case .notRegistered: L10n.t("点击前往设置")
         case .unavailable: L10n.t("点击查看详情")

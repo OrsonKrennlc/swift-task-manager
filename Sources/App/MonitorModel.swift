@@ -132,7 +132,6 @@ final class MonitorModel: ObservableObject {
     }
     @Published private(set) var selectedRange: HistoryWindow
     @Published private(set) var sampleRate: SampleRate
-    @Published private(set) var keepSamplingInBackground: Bool
     @Published private(set) var appearance: AppearanceMode
     @Published private(set) var language: AppLanguage
     @Published private(set) var menuBarEnabled: Bool
@@ -157,7 +156,6 @@ final class MonitorModel: ObservableObject {
 
     private static let rateKey = "sampleRateMilliseconds"
     private static let rangeKey = "historyWindowSeconds"
-    private static let backgroundKey = "keepSamplingInBackground"
     private static let pageKey = "selectedPage"
     private static let appearanceKey = "appearanceMode"
     private static let languageKey = "interfaceLanguage"
@@ -176,7 +174,6 @@ final class MonitorModel: ObservableObject {
         sampleRate = SampleRate(rawValue: storedRate) ?? .normal
         let storedRange = defaults.integer(forKey: Self.rangeKey)
         selectedRange = HistoryWindow(rawValue: storedRange) ?? .fiveMinutes
-        keepSamplingInBackground = defaults.bool(forKey: Self.backgroundKey)
         appearance = AppearanceMode(rawValue: defaults.string(forKey: Self.appearanceKey) ?? "") ?? .system
         language = AppLanguage(rawValue: defaults.string(forKey: Self.languageKey) ?? "") ?? .system
         menuBarEnabled = defaults.bool(forKey: Self.menuBarEnabledKey)
@@ -205,7 +202,7 @@ final class MonitorModel: ObservableObject {
     var serviceState: HelperConnection.ServiceState { helper.serviceState }
 
     var shouldSample: Bool {
-        !isManuallyPaused && (isWindowVisible || keepSamplingInBackground || menuBarEnabled)
+        !isManuallyPaused && (isWindowVisible || menuBarEnabled)
     }
 
     func toggleSamplingPaused() {
@@ -269,7 +266,7 @@ final class MonitorModel: ObservableObject {
         // When the app is launched behind another window the window starts out occluded. Only start
         // sampling right away if it should run regardless of visibility; otherwise the app delegate's
         // launch probe reports the real visibility a moment later and reconcileSampling() takes over.
-        if keepSamplingInBackground {
+        if menuBarEnabled {
             reconcileSampling()
         }
     }
@@ -361,13 +358,6 @@ final class MonitorModel: ObservableObject {
         guard window != selectedRange else { return }
         selectedRange = window
         UserDefaults.standard.set(window.rawValue, forKey: Self.rangeKey)
-    }
-
-    func setKeepSamplingInBackground(_ keep: Bool) {
-        guard keep != keepSamplingInBackground else { return }
-        keepSamplingInBackground = keep
-        UserDefaults.standard.set(keep, forKey: Self.backgroundKey)
-        reconcileSampling()
     }
 
     func setAppearance(_ mode: AppearanceMode) {

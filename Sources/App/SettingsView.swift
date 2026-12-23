@@ -58,16 +58,6 @@ private struct GeneralSettings: View {
                     .foregroundStyle(.secondary)
             }
 
-            Section {
-                Toggle(L10n.t("窗口隐藏时继续采样"), isOn: Binding(get: { model.keepSamplingInBackground }, set: { model.setKeepSamplingInBackground($0) }))
-            } header: {
-                Text(L10n.t("后台行为"))
-            } footer: {
-                Text(L10n.t("关闭时，窗口最小化、被完全遮挡或 App 隐藏后会立即停止采样；后台助手在空闲约 10 秒后退出，期间重新显示窗口可直接恢复。开启后只要 App 仍在运行就持续采样。无论哪种设置，完全退出 App 都会停止 powermetrics 并让后台助手退出。"))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-
             MenuBarSettingsSection()
         }
         .formStyle(.grouped)
@@ -177,17 +167,17 @@ private struct MenuBarGraphic: View {
             let rect = CGRect(origin: .zero, size: size)
             switch metric {
             case .cpu, .gpu:
-                let color: Color = metric == .cpu ? .accentColor : .indigo
+                let ink = Color.primary
                 let ratio = max(0, min(1, (metric == .cpu ? latest?.power.cpuUsage : latest?.power.gpu?.activeRatio) ?? 0))
                 let lineWidth: CGFloat = 1.8
                 let ring = rect.insetBy(dx: lineWidth / 2 + 0.5, dy: lineWidth / 2 + 0.5)
                 let hasValue = (metric == .cpu ? latest?.power.cpuUsage : latest?.power.gpu?.activeRatio) != nil
-                context.stroke(Path(ellipseIn: ring), with: .color(hasValue ? color.opacity(0.22) : Color.secondary.opacity(0.35)), lineWidth: lineWidth)
+                context.stroke(Path(ellipseIn: ring), with: .color(hasValue ? ink.opacity(0.22) : Color.secondary.opacity(0.35)), lineWidth: lineWidth)
                 if hasValue, ratio > 0.001 {
                     var path = Path()
                     let center = CGPoint(x: ring.midX, y: ring.midY)
                     path.addArc(center: center, radius: ring.width / 2, startAngle: .degrees(-90), endAngle: .degrees(-90 + 360 * ratio), clockwise: false)
-                    context.stroke(path, with: .color(color), style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+                    context.stroke(path, with: .color(ink), style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 }
             case .network:
                 let down = latest?.power.network?.bytesInPerSecond ?? 0
@@ -197,18 +187,16 @@ private struct MenuBarGraphic: View {
                 let barWidth: CGFloat = 3.2
                 let gap: CGFloat = 2.6
                 let x0 = rect.midX - (barWidth * 2 + gap) / 2
-                func drawBar(_ value: Double, x: CGFloat, color: Color) {
+                func drawBar(_ value: Double, x: CGFloat) {
                     let fraction = available ? max(0.08, min(1, value / maxValue)) : 0.08
                     let height = max(2, (rect.height - 2) * fraction)
                     let bar = CGRect(x: x, y: rect.minY + 1, width: barWidth, height: height)
-                    context.fill(Path(roundedRect: bar, cornerRadius: 1), with: .color(available ? color : Color.secondary.opacity(0.35)))
+                    context.fill(Path(roundedRect: bar, cornerRadius: 1), with: .color(available ? Color.primary : Color.secondary.opacity(0.35)))
                 }
-                drawBar(down, x: x0, color: .blue)
-                drawBar(up, x: x0 + barWidth + gap, color: .purple)
+                drawBar(down, x: x0)
+                drawBar(up, x: x0 + barWidth + gap)
             case .fan:
-                let rpm = latest?.fanRPM
-                let running = (rpm ?? 0) > 0.5
-                let color: Color = rpm == nil ? Color.secondary.opacity(0.35) : (running ? .teal : Color.secondary)
+                let color: Color = latest?.fanRPM == nil ? Color.secondary.opacity(0.35) : .primary
                 let center = CGPoint(x: size.width / 2, y: size.height / 2)
                 for index in 0..<4 {
                     let angle = CGFloat(index) * .pi / 2
@@ -219,28 +207,21 @@ private struct MenuBarGraphic: View {
                 context.fill(Path(ellipseIn: CGRect(x: center.x - 1.7, y: center.y - 1.7, width: 3.4, height: 3.4)), with: .color(color))
             case .temperature:
                 let value = latest?.temperatureC
-                let color = temperatureColor(value)
+                let ink = Color.primary
                 let fraction: CGFloat = value.map { CGFloat(max(0.12, min(1, ($0 - 20) / 80))) } ?? 0.12
                 let stemWidth: CGFloat = 4.2
                 let stemRect = CGRect(x: rect.midX - stemWidth / 2, y: rect.minY + 3.2, width: stemWidth, height: rect.height - 4.6)
-                context.fill(Path(roundedRect: stemRect, cornerRadius: stemWidth / 2), with: .color(value == nil ? Color.secondary.opacity(0.25) : color.opacity(0.25)))
+                context.fill(Path(roundedRect: stemRect, cornerRadius: stemWidth / 2), with: .color(value == nil ? Color.secondary.opacity(0.25) : ink.opacity(0.25)))
                 let fillHeight = max(stemWidth, stemRect.height * fraction)
                 let fillRect = CGRect(x: stemRect.minX + 0.9, y: stemRect.minY + 0.9, width: stemWidth - 1.8, height: max(2, fillHeight - 1.8))
-                context.fill(Path(roundedRect: fillRect, cornerRadius: (stemWidth - 1.8) / 2), with: .color(value == nil ? Color.secondary.opacity(0.5) : color))
+                context.fill(Path(roundedRect: fillRect, cornerRadius: (stemWidth - 1.8) / 2), with: .color(value == nil ? Color.secondary.opacity(0.5) : ink))
                 let bulbRadius: CGFloat = 3.1
                 let bulb = CGRect(x: rect.midX - bulbRadius, y: rect.minY + 0.6, width: bulbRadius * 2, height: bulbRadius * 2)
-                context.fill(Path(ellipseIn: bulb), with: .color(value == nil ? Color.secondary.opacity(0.5) : color))
+                context.fill(Path(ellipseIn: bulb), with: .color(value == nil ? Color.secondary.opacity(0.5) : ink))
             case .none:
                 break
             }
         }
-    }
-
-    private func temperatureColor(_ celsius: Double?) -> Color {
-        guard let celsius else { return .secondary }
-        if celsius >= 90 { return .red }
-        if celsius >= 75 { return .orange }
-        return .green
     }
 }
 
@@ -261,6 +242,7 @@ private struct MenuBarText: View {
                 .opacity(isNetwork ? 1 : 0.82)
         }
         .foregroundStyle(.primary)
+        .frame(width: MenuBarTextMetrics.fixedBlockWidth(for: metric), alignment: .center)
     }
 
     private var readout: (top: String, bottom: String) {

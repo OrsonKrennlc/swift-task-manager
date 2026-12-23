@@ -4,6 +4,44 @@ import SwiftUI
 import Combine
 import TaskManagerCore
 
+/// Shared font and width rules for the two-line menu bar text readout. Every metric reserves the width
+/// of its widest expected value so changing digits never make the status item jump around.
+enum MenuBarTextMetrics {
+    static func fonts(for metric: MenuBarMetric) -> (top: NSFont, bottom: NSFont) {
+        let isNetwork = metric == .network
+        let top = isNetwork
+            ? NSFont.monospacedDigitSystemFont(ofSize: 10, weight: .medium)
+            : NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .semibold)
+        let bottom = isNetwork
+            ? NSFont.monospacedDigitSystemFont(ofSize: 10, weight: .medium)
+            : NSFont.monospacedDigitSystemFont(ofSize: 8.5, weight: .regular)
+        return (top, bottom)
+    }
+
+    /// Widest representative strings for each metric, used only to measure a stable block width.
+    private static func template(for metric: MenuBarMetric) -> (top: String, bottom: String) {
+        switch metric {
+        case .cpu: return ("100%", "CPU")
+        case .gpu: return ("100%", "GPU")
+        case .temperature: return ("100°C", "TEMP")
+        case .fan: return ("8888", "RPM")
+        case .network: return ("↑1023.9 M/s", "↓1023.9 M/s")
+        case .none: return ("", "")
+        }
+    }
+
+    private static func lineWidth(_ string: String, font: NSFont) -> CGFloat {
+        let line = CTLineCreateWithAttributedString(NSAttributedString(string: string, attributes: [.font: font]))
+        return CGFloat(CTLineGetTypographicBounds(line, nil, nil, nil))
+    }
+
+    static func fixedBlockWidth(for metric: MenuBarMetric) -> CGFloat {
+        let fonts = fonts(for: metric)
+        let strings = template(for: metric)
+        return ceil(max(lineWidth(strings.top, font: fonts.top), lineWidth(strings.bottom, font: fonts.bottom)))
+    }
+}
+
 /// Owns the menu bar status item: compact graphics or text readouts, and a popover with the current values.
 @MainActor
 final class MenuBarController: NSObject {
@@ -135,21 +173,23 @@ final class MenuBarController: NSObject {
             }
             return true
         }
-        image.isTemplate = false
+        // Template image: every graphic uses the same monochrome tint as the system menu bar extras.
+        image.isTemplate = true
         return image
     }
 
     private static func drawGraphics(metric: MenuBarMetric, value: Double?, in rect: NSRect, latest: PerformanceSnapshot?) {
+        let ink = NSColor.black
+        let mutedInk = NSColor.black.withAlphaComponent(0.35)
         switch metric {
         case .cpu, .gpu:
-            let color: NSColor = metric == .cpu ? .controlAccentColor : .systemIndigo
             let ratio = max(0, min(1, value ?? 0))
             let lineWidth: CGFloat = 1.8
             let inset = lineWidth / 2 + 0.5
             let ringRect = rect.insetBy(dx: inset, dy: inset)
             let track = NSBezierPath(ovalIn: ringRect)
             track.lineWidth = lineWidth
-            (value == nil ? NSColor.tertiaryLabelColor : color.withAlphaComponent(0.22)).setStroke()
+            (value == nil ? mutedInk : ink.withAlphaComponent(0.22)).setStroke()
             track.stroke()
             if value != nil, ratio > 0.001 {
                 let arc = NSBezierPath()
@@ -158,7 +198,7 @@ final class MenuBarController: NSObject {
                               startAngle: 90, endAngle: 90 - 360 * ratio, clockwise: true)
                 arc.lineWidth = lineWidth
                 arc.lineCapStyle = .round
-                color.setStroke()
+                ink.setStroke()
                 arc.stroke()
             }
         case .network:
@@ -173,21 +213,20 @@ final class MenuBarController: NSObject {
             let x0 = rect.midX - total / 2
             let baseY = rect.minY + 1
             let fullHeight = rect.height - 2
-            func bar(value: Double, x: CGFloat, color: NSColor) {
+            func bar(value: Double, x: CGFloat) {
                 let fraction = available ? max(0.08, min(1, value / maxValue)) : 0.08
                 let height = max(2, fullHeight * CGFloat(fraction))
                 let path = NSBezierPath(roundedRect: NSRect(x: x, y: baseY, width: barWidth, height: height), xRadius: 1, yRadius: 1)
-                (available ? color : NSColor.tertiaryLabelColor).setFill()
+                (available ? ink : mutedInk).setFill()
                 path.fill()
             }
-            bar(value: down, x: x0, color: .systemBlue)
-            bar(value: up, x: x0 + barWidth + gap, color: .systemPurple)
+            bar(value: down, x: x0)
+            bar(value: up, x: x0 + barWidth + gap)
         case .fan:
             let available = value != nil
-            let running = (value ?? 0) > 0.5
-            let color: NSColor = !available ? .tertiaryLabelColor : (running ? .systemTeal : .secondaryLabelColor)
+            let color = available ? ink : mutedInk
             let center = NSPoint(x: rect.midX, y: rect.midY)
-            // Four-blade fan with a hub; an idle fan is drawn in a quieter colour.
+            // Four-blade fan with a hub.
             for index in 0..<4 {
                 let rotation = NSAffineTransform()
                 rotation.translateX(by: center.x, yBy: center.y)
@@ -208,34 +247,26 @@ final class MenuBarController: NSObject {
             color.setFill()
             hub.fill()
         case .temperature:
-            let color = temperatureColor(value)
             // Thermometer: stem + bulb, liquid height follows the temperature (20...100 °C).
             let fraction: CGFloat
             if let value { fraction = CGFloat(max(0.12, min(1, (value - 20) / 80))) } else { fraction = 0.12 }
             let stemWidth: CGFloat = 4.2
             let stemRect = NSRect(x: rect.midX - stemWidth / 2, y: rect.minY + 3.2, width: stemWidth, height: rect.height - 4.6)
             let stem = NSBezierPath(roundedRect: stemRect, xRadius: stemWidth / 2, yRadius: stemWidth / 2)
-            (value == nil ? NSColor.tertiaryLabelColor.withAlphaComponent(0.35) : color.withAlphaComponent(0.25)).setFill()
+            (value == nil ? mutedInk : ink.withAlphaComponent(0.25)).setFill()
             stem.fill()
             let fillHeight = max(stemWidth, (stemRect.height) * fraction)
             let fillRect = NSRect(x: stemRect.minX + 0.9, y: stemRect.minY + 0.9, width: stemWidth - 1.8, height: max(2, fillHeight - 1.8))
             let fill = NSBezierPath(roundedRect: fillRect, xRadius: (stemWidth - 1.8) / 2, yRadius: (stemWidth - 1.8) / 2)
-            (value == nil ? NSColor.tertiaryLabelColor : color).setFill()
+            (value == nil ? mutedInk : ink).setFill()
             fill.fill()
             let bulbRadius: CGFloat = 3.1
             let bulb = NSBezierPath(ovalIn: NSRect(x: rect.midX - bulbRadius, y: rect.minY + 0.6, width: bulbRadius * 2, height: bulbRadius * 2))
-            (value == nil ? NSColor.tertiaryLabelColor : color).setFill()
+            (value == nil ? mutedInk : ink).setFill()
             bulb.fill()
         case .none:
             break
         }
-    }
-
-    private static func temperatureColor(_ celsius: Double?) -> NSColor {
-        guard let celsius else { return .tertiaryLabelColor }
-        if celsius >= 90 { return .systemRed }
-        if celsius >= 75 { return .systemOrange }
-        return .systemGreen
     }
 
     /// Text mode: up to two compact blocks, each stacking a value over a small label and separated by
@@ -259,15 +290,10 @@ final class MenuBarController: NSObject {
             let content = textBlock(for: metric, latest: latest)
             let isNetwork = metric == .network
             // Network stacks two values rather than value + label, so both lines use the same size.
-            let topFont = isNetwork
-                ? NSFont.monospacedDigitSystemFont(ofSize: 10, weight: .medium)
-                : NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .semibold)
-            let bottomFont = isNetwork
-                ? NSFont.monospacedDigitSystemFont(ofSize: 10, weight: .medium)
-                : NSFont.monospacedDigitSystemFont(ofSize: 8.5, weight: .regular)
-            let topAttributes: [NSAttributedString.Key: Any] = [.font: topFont, .foregroundColor: NSColor.black]
+            let fonts = MenuBarTextMetrics.fonts(for: metric)
+            let topAttributes: [NSAttributedString.Key: Any] = [.font: fonts.top, .foregroundColor: NSColor.black]
             let bottomAttributes: [NSAttributedString.Key: Any] = [
-                .font: bottomFont,
+                .font: fonts.bottom,
                 .foregroundColor: NSColor.black.withAlphaComponent(isNetwork ? 1 : 0.82),
             ]
             let topLine = CTLineCreateWithAttributedString(NSAttributedString(string: content.top, attributes: topAttributes))
@@ -281,7 +307,8 @@ final class MenuBarController: NSObject {
                 bottomBaseline: 3.4
             )
         }
-        let blockWidths = blocks.map { ceil(max($0.topWidth, $0.bottomWidth)) }
+        // Reserve a constant width per metric so changing network digits never shift the status item.
+        let blockWidths = visible.map { MenuBarTextMetrics.fixedBlockWidth(for: $0) }
         let height: CGFloat = 22
         let outerPadding: CGFloat = 5
         let separatorGap: CGFloat = 5
