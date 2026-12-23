@@ -1,0 +1,44 @@
+title: TaskManager
+tagline: 原生 macOS 性能监视器
+description: 用 Swift 和 SwiftUI 编写的轻量 macOS 性能监视器。通过 powermetrics 与内核计数器汇总 CPU、GPU、内存、磁盘、网络、功耗、电池和热压力数据。
+lang: zh-CN
+url: "https://www.orsonkrennlc.cc.cd"
+baseurl: "/swift-task-manager"
+theme: null
+permalink: pretty
+
+plugins:
+  - jekyll-remote-theme
+  - jekyll-sitemap
+
+remote_theme: mosaikplayer/jekyll-theme-mosaik@9767445dd8f7d12160912f25a78ad77d92b7eadb
+
+strings:
+  skip: 跳到正文
+  menu: 菜单
+  main_nav: 主导航
+  footer_nav: 页脚导航
+  dark_mode: 切换深浅色
+  docs_nav: 文档目录
+  docs_menu: 文档页面
+  pager: 上一页和下一页
+  previous: 上一页
+  next: 下一页
+  home: 返回首页
+
+brand:
+  logo: /assets/site/logo.png
+  logo_dark: /assets/site/logo.png
+  favicon: /assets/site/logo.png
+  apple_touch_icon: /assets/site/logo.png
+  social_image: /assets/site/screenshots/overview-zh-light.png
+
+extra_css:
+  - /assets/site/site.css
+
+exclude:
+  - Gemfile
+  - Gemfile.lock
+  - README.md
+  - vendor
+  - .bundle

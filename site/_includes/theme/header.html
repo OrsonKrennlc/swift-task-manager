@@ -1,0 +1,35 @@
+{%- assign l = page.lang | default: site.lang -%}
+{%- assign t = site.data.i18n[l] -%}
+{%- assign nav = site.data.navigation[l] -%}
+<header class="site-header" data-site-header>
+  <div class="site-header__inner">
+    <a class="brand" href="{{ '/' | relative_url }}">
+      {%- if site.brand.logo and site.brand.logo != '' %}
+      {%- if site.brand.logo_dark and site.brand.logo_dark != '' %}
+      <img class="brand__logo show-light" src="{{ site.brand.logo | relative_url }}" alt="" width="28" height="28" loading="lazy">
+      <img class="brand__logo show-dark" src="{{ site.brand.logo_dark | relative_url }}" alt="" width="28" height="28" loading="lazy">
+      {%- else %}
+      <img class="brand__logo" src="{{ site.brand.logo | relative_url }}" alt="" width="28" height="28" loading="lazy">
+      {%- endif %}
+      {%- endif %}
+      <span class="brand__name">{{ site.title | escape }}</span>
+    </a>
+    <button class="icon-button menu-button" type="button" data-menu-button aria-expanded="false" aria-controls="site-nav">
+      <span class="visually-hidden">{{ t.menu | default: 'Menu' }}</span>
+      {%- include theme/icons/menu.svg %}
+      {%- include theme/icons/close.svg %}
+    </button>
+    <nav class="site-nav" id="site-nav" aria-label="{{ t.main_nav | default: 'Main' }}">
+      <ul>
+        {%- for item in nav.main %}
+        {%- include theme/nav-current.html item=item %}
+        <li><a href="{{ item.url | relative_url }}"{% if nav_state == 'page' %} aria-current="page"{% elsif nav_state == 'section' %} aria-current="true"{% endif %}>{{ item.title | escape }}</a></li>
+        {%- endfor %}
+      </ul>
+    </nav>
+    <div class="header-tools">
+      {%- include theme/lang-switch.html %}
+      {%- include theme/theme-toggle.html %}
+    </div>
+  </div>
+</header>

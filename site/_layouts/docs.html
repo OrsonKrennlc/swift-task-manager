@@ -1,0 +1,26 @@
+---
+layout: default
+---
+{%- assign l = page.lang | default: site.lang -%}
+{%- assign t = site.data.i18n[l] -%}
+<div class="docs">
+  <details class="docs-nav docs-nav--inline">
+    <summary>{{ t.docs_menu | default: 'Documentation pages' }}</summary>
+    {% include theme/docs-nav.html %}
+  </details>
+  <aside class="docs-nav docs-nav--side">
+    {% include theme/docs-nav.html %}
+  </aside>
+  <article class="docs__content">
+    {%- unless page.heading == false %}
+    <h1>{{ page.title | escape }}</h1>
+    {%- if page.description and page.description != '' %}
+    <p class="lead">{{ page.description | escape }}</p>
+    {%- endif %}
+    {%- endunless %}
+    <div class="prose">
+{{ content }}
+    </div>
+    {% include theme/docs-pager.html %}
+  </article>
+</div>

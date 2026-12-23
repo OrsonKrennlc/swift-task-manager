@@ -1,0 +1,36 @@
+{%- comment -%}
+  Previous and next page, in the order of _data/docs.yml across all groups.
+{%- endcomment -%}
+{%- assign l = page.lang | default: site.lang -%}
+{%- assign t = site.data.i18n[l] -%}
+{%- assign docs = site.data.docs[l] -%}
+{%- assign pager_prev = nil -%}
+{%- assign pager_next = nil -%}
+{%- assign pager_last = nil -%}
+{%- assign pager_found = false -%}
+{%- for group in docs -%}
+  {%- for item in group.items -%}
+    {%- if pager_found and pager_next == nil -%}
+      {%- assign pager_next = item -%}
+    {%- endif -%}
+    {%- if item.url == page.url -%}
+      {%- assign pager_found = true -%}
+      {%- assign pager_prev = pager_last -%}
+    {%- endif -%}
+    {%- assign pager_last = item -%}
+  {%- endfor -%}
+{%- endfor -%}
+{%- if pager_found -%}
+<nav class="pager" aria-label="{{ t.pager | default: 'Previous and next page' }}">
+  <div class="pager__side">
+    {%- if pager_prev %}
+    <a href="{{ pager_prev.url | relative_url }}" rel="prev"><span class="pager__label">{{ t.previous | default: 'Previous' }}</span><span class="pager__title">{{ pager_prev.title | escape }}</span></a>
+    {%- endif %}
+  </div>
+  <div class="pager__side pager__side--next">
+    {%- if pager_next %}
+    <a href="{{ pager_next.url | relative_url }}" rel="next"><span class="pager__label">{{ t.next | default: 'Next' }}</span><span class="pager__title">{{ pager_next.title | escape }}</span></a>
+    {%- endif %}
+  </div>
+</nav>
+{%- endif -%}

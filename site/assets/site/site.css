@@ -1,0 +1,165 @@
+/* TaskManager overrides for the Mosaik theme: desktop-wide window screenshots. */
+
+:root {
+  --color-accent: #0071E3;
+  --color-on-accent: #FFFFFF;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --color-accent: #2997FF;
+    --color-on-accent: #111113;
+  }
+}
+
+:root[data-theme="dark"] {
+  --color-accent: #2997FF;
+  --color-on-accent: #111113;
+}
+
+/* A single wide hero screenshot instead of a phone-sized strip. */
+.hero__shots {
+  margin-top: var(--space-8);
+}
+
+.hero__shots .shot,
+.hero__shots .shot:only-child {
+  width: min(100%, 920px);
+}
+
+.hero__shots .shot:nth-child(n+3) {
+  display: none;
+}
+
+/* macOS window corners: rounded rectangles, not an iPhone screen ratio. */
+.shot--framed .shot__img {
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.12);
+}
+
+/* Keep feature screenshots readable on phones as well. */
+.feature-row__media .shot {
+  width: 100%;
+  max-width: 600px;
+  margin: 0 auto;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .shot--framed .shot__img {
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.42);
+  }
+}
+
+:root[data-theme="dark"] .shot--framed .shot__img {
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.42);
+}
+
+/* Language switcher and right-side header tools. */
+.header-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  justify-self: end;
+}
+
+.lang-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 32px;
+  padding: 0 3px;
+  border-radius: 9px;
+  background: var(--color-surface);
+}
+
+.lang-switch a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 0 10px;
+  border-radius: 6px;
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.lang-switch a:hover { color: var(--color-text); }
+
+.lang-switch a[aria-current] {
+  color: var(--color-text);
+  background: var(--color-bg);
+  box-shadow: 0 0 0 1px var(--color-border);
+}
+
+.lang-switch__sep {
+  width: 1px;
+  height: 14px;
+  background: var(--color-border);
+}
+
+@media not all and (min-width: 36em) {
+  .header-tools { gap: 0; }
+  .lang-switch { height: 44px; }
+  .lang-switch a { min-height: 40px; padding: 0 12px; }
+}
+
+/* Settings window is portrait; keep it from dominating a feature row. */
+.feature-row__media .shot__img[src*="settings-"] {
+  width: min(100%, 360px);
+  margin: 0 auto;
+}
+
+/* Feature rows: let the landscape window screenshots carry the layout. */
+@media (min-width: 48em) {
+  .feature-row {
+    display: grid;
+    grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+    gap: var(--space-8);
+    align-items: center;
+    justify-content: initial;
+  }
+
+  .feature-row + .feature-row {
+    margin-top: var(--space-8);
+  }
+
+  .feature-row:nth-child(even) {
+    grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.82fr);
+  }
+
+  .feature-row__text {
+    flex: initial;
+  }
+
+  .feature-row__media {
+    flex: initial;
+  }
+
+  .feature-row__media .shot {
+    width: 100%;
+    max-width: 600px;
+    margin: 0 auto;
+  }
+
+  .feature-row:nth-child(even) .feature-row__media {
+    order: -1;
+  }
+}
+
+@media (min-width: 60em) {
+  .hero__shots .shot,
+  .hero__shots .shot:only-child {
+    width: min(100%, 920px);
+  }
+
+  .feature-row {
+    gap: var(--space-8);
+  }
+
+  .feature-row__media {
+    flex-basis: auto;
+  }
+}

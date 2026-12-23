@@ -1,0 +1,68 @@
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script>(function(d){var e=d.documentElement;e.className+=' js';try{var t=localStorage.getItem('theme');if(t==='light'||t==='dark')e.setAttribute('data-theme',t)}catch(x){}})(document)</script>
+  <style>:root{color-scheme:light dark}:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}</style>
+  {%- assign asset_version = site.time | date: '%Y%m%d%H%M%S' %}
+  <link rel="stylesheet" href="{{ '/assets/theme/theme.css' | relative_url }}?v={{ asset_version }}">
+  {%- for css in site.extra_css %}
+  <link rel="stylesheet" href="{{ css | relative_url }}?v={{ asset_version }}">
+  {%- endfor %}
+
+  {%- assign l = page.lang | default: site.lang -%}
+  {%- assign t = site.data.i18n[l] -%}
+
+  {%- assign head_title = site.title -%}
+  {%- if page.layout == 'home' -%}
+    {%- assign head_tagline = page.tagline | default: t.tagline | default: site.tagline -%}
+    {%- if head_tagline and head_tagline != '' -%}
+      {%- assign head_title = site.title | append: ' – ' | append: head_tagline -%}
+    {%- endif -%}
+  {%- elsif page.title and page.title != '' -%}
+    {%- assign head_title = page.title | append: ' · ' | append: site.title -%}
+  {%- endif -%}
+  {%- assign head_description = page.description | default: site.description -%}
+  {%- assign head_social_title = page.title | default: site.title -%}
+  {%- assign head_image = page.image | default: site.brand.social_image %}
+  <title>{{ head_title | strip_html | escape }}</title>
+  {%- if head_description and head_description != '' %}
+  <meta name="description" content="{{ head_description | strip_html | escape }}">
+  {%- endif %}
+  {%- assign head_noindex = false -%}
+  {%- if page.noindex -%}{%- assign head_noindex = true -%}{%- endif -%}
+  {%- if site.noindex -%}{%- assign head_noindex = true -%}{%- endif -%}
+  {%- if head_noindex %}
+  <meta name="robots" content="noindex">
+  {%- endif %}
+  {%- if l == 'zh-CN' -%}
+    {%- assign zh_url = page.url -%}
+    {%- assign en_url = page.alternate -%}
+  {%- else -%}
+    {%- assign zh_url = page.alternate -%}
+    {%- assign en_url = page.url -%}
+  {%- endif -%}
+  {%- assign zh_abs = zh_url | absolute_url -%}
+  {%- assign en_abs = en_url | absolute_url -%}
+  <link rel="canonical" href="{{ page.url | absolute_url }}">
+  <link rel="alternate" hreflang="zh-CN" href="{{ zh_abs }}">
+  <link rel="alternate" hreflang="en" href="{{ en_abs }}">
+  <link rel="alternate" hreflang="x-default" href="{{ zh_abs }}">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="{% if l == 'zh-CN' %}zh_CN{% else %}en_US{% endif %}">
+  <meta property="og:site_name" content="{{ site.title | escape }}">
+  <meta property="og:title" content="{{ head_social_title | strip_html | escape }}">
+  {%- if head_description and head_description != '' %}
+  <meta property="og:description" content="{{ head_description | strip_html | escape }}">
+  {%- endif %}
+  <meta property="og:url" content="{{ page.url | absolute_url }}">
+  {%- if head_image and head_image != '' %}
+  <meta property="og:image" content="{{ head_image | absolute_url }}">
+  <meta name="twitter:card" content="summary_large_image">
+  {%- else %}
+  <meta name="twitter:card" content="summary">
+  {%- endif %}
+  {%- if site.brand.favicon and site.brand.favicon != '' %}
+  <link rel="icon" href="{{ site.brand.favicon | relative_url }}">
+  {%- endif %}
+  {%- if site.brand.apple_touch_icon and site.brand.apple_touch_icon != '' %}
+  <link rel="apple-touch-icon" href="{{ site.brand.apple_touch_icon | relative_url }}">
+  {%- endif %}

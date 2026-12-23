@@ -1,0 +1,8 @@
+{%- assign l = page.lang | default: site.lang -%}
+{%- assign t = site.data.i18n[l] -%}
+
+    <button class="icon-button theme-toggle" type="button" data-theme-toggle aria-pressed="false">
+      <span class="visually-hidden">{{ t.dark_mode | default: 'Dark mode' }}</span>
+      {%- include theme/icons/sun.svg %}
+      {%- include theme/icons/moon.svg %}
+    </button>

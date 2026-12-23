@@ -1,0 +1,18 @@
+zh-CN:
+  main:
+    - { id: features, title: 功能, url: / }
+    - { id: docs, title: 文档, url: /docs/ }
+    - { id: support, title: 支持, url: /support/ }
+  footer:
+    - { title: GitHub, url: https://github.com/OrsonKrennlc/swift-task-manager }
+    - { title: Releases, url: https://github.com/OrsonKrennlc/swift-task-manager/releases }
+    - { title: 隐私, url: /privacy/ }
+en:
+  main:
+    - { id: features, title: Features, url: /en/ }
+    - { id: docs, title: Docs, url: /en/docs/ }
+    - { id: support, title: Support, url: /en/support/ }
+  footer:
+    - { title: GitHub, url: https://github.com/OrsonKrennlc/swift-task-manager }
+    - { title: Releases, url: https://github.com/OrsonKrennlc/swift-task-manager/releases }
+    - { title: Privacy, url: /en/privacy/ }

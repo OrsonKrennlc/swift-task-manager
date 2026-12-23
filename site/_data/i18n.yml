@@ -1,0 +1,33 @@
+# UI strings per locale. Look up with:
+#   {% assign l = page.lang | default: site.lang %}
+#   {% assign t = site.data.i18n[l] %}
+zh-CN:
+  skip: 跳到正文
+  menu: 菜单
+  main_nav: 主导航
+  footer_nav: 页脚导航
+  dark_mode: 切换深浅色
+  docs_nav: 文档目录
+  docs_menu: 文档页面
+  pager: 上一页和下一页
+  previous: 上一页
+  next: 下一页
+  language: 语言
+  lang_label: 中
+  tagline: 原生 macOS 性能监视器
+  copyright: TaskManager
+en:
+  skip: Skip to content
+  menu: Menu
+  main_nav: Main navigation
+  footer_nav: Footer navigation
+  dark_mode: Toggle dark mode
+  docs_nav: Documentation
+  docs_menu: Documentation pages
+  pager: Previous and next page
+  previous: Previous
+  next: Next
+  language: Language
+  lang_label: EN
+  tagline: Native macOS performance monitor
+  copyright: TaskManager

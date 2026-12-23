@@ -1,0 +1,14 @@
+zh-CN:
+  - title: 使用指南
+    items:
+      - { title: 安装与首次启动, url: /docs/ }
+      - { title: 功能与菜单栏, url: /docs/usage/ }
+      - { title: 后台助手与权限, url: /docs/helper/ }
+      - { title: 从源码构建, url: /docs/build/ }
+en:
+  - title: User guide
+    items:
+      - { title: Install & first launch, url: /en/docs/ }
+      - { title: Features & menu bar, url: /en/docs/usage/ }
+      - { title: Background helper & permissions, url: /en/docs/helper/ }
+      - { title: Build from source, url: /en/docs/build/ }

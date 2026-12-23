@@ -1,0 +1,17 @@
+{%- assign l = page.lang | default: site.lang -%}
+{%- assign t = site.data.i18n[l] -%}
+{%- assign docs = site.data.docs[l] -%}
+<nav aria-label="{{ t.docs_nav | default: 'Documentation' }}">
+  {%- for group in docs %}
+  <div class="docs-nav__group">
+    {%- if group.title and group.title != '' %}
+    <p class="docs-nav__heading">{{ group.title | escape }}</p>
+    {%- endif %}
+    <ul>
+      {%- for item in group.items %}
+      <li><a href="{{ item.url | relative_url }}"{% if item.url == page.url %} aria-current="page"{% endif %}>{{ item.title | escape }}</a></li>
+      {%- endfor %}
+    </ul>
+  </div>
+  {%- endfor %}
+</nav>

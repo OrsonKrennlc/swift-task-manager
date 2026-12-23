@@ -1,0 +1,13 @@
+{%- assign l = page.lang | default: site.lang -%}
+{%- if l == 'zh-CN' -%}
+  {%- assign zh_url = page.url -%}
+  {%- assign en_url = page.alternate -%}
+{%- else -%}
+  {%- assign zh_url = page.alternate -%}
+  {%- assign en_url = page.url -%}
+{%- endif -%}
+<nav class="lang-switch" aria-label="{{ site.data.i18n[l].language | default: 'Language' }}">
+  <a href="{{ zh_url | relative_url }}" lang="zh-CN" hreflang="zh-CN"{% if l == 'zh-CN' %} aria-current="true"{% endif %}>中</a>
+  <span class="lang-switch__sep" aria-hidden="true"></span>
+  <a href="{{ en_url | relative_url }}" lang="en" hreflang="en"{% if l == 'en' %} aria-current="true"{% endif %}>EN</a>
+</nav>

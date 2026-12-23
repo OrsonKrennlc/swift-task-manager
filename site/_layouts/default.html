@@ -1,0 +1,18 @@
+<!doctype html>
+{%- assign l = page.lang | default: site.lang -%}
+{%- assign t = site.data.i18n[l] -%}
+<html lang="{{ l }}">
+<head>
+{% include theme/head.html %}
+</head>
+<body>
+  <a class="skip-link" href="#main">{{ t.skip | default: 'Skip to content' }}</a>
+  {% include theme/header.html %}
+  <main id="main" tabindex="-1">
+{{ content }}
+  </main>
+  {% include theme/footer.html %}
+  <script src="{{ '/assets/theme/theme.js' | relative_url }}?v={{ site.time | date: '%Y%m%d%H%M%S' }}" defer
+          onerror="document.documentElement.className=document.documentElement.className.replace(' js','')"></script>
+</body>
+</html>
