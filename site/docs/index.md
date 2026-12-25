@@ -4,21 +4,21 @@ permalink: /docs/
 title: 安装与首次启动
 lang: zh-CN
 alternate: /en/docs/
-description: 下载 v0.2.3，完成首次启动和后台服务批准。
+description: 下载 v0.3.0，完成首次启动和后台服务批准。
 nav: docs
 ---
 
 ## 下载
 
-从 [GitHub Releases](https://github.com/OrsonKrennlc/swift-task-manager/releases/tag/v0.2.3) 任选一种安装包：
+从 [GitHub Releases](https://github.com/OrsonKrennlc/swift-task-manager/releases/tag/v0.3.0) 任选一种安装包：
 
-- **DMG**（`TaskManager-0.2.3.dmg`）：打开磁盘映像，把 `TaskManager.app` 拖进“应用程序”文件夹。
-- **PKG**（`TaskManager-0.2.3.pkg`）：双击运行安装器，按提示安装到“应用程序”。
+- **DMG**（`TaskManager-0.3.0.dmg`）：打开磁盘映像，把 `TaskManager.app` 拖进“应用程序”文件夹。
+- **PKG**（`TaskManager-0.3.0.pkg`）：双击运行安装器，按提示安装到“应用程序”。
 
 也可以直接下载：
 
-- [TaskManager-0.2.3.dmg](https://github.com/OrsonKrennlc/swift-task-manager/releases/download/v0.2.3/TaskManager-0.2.3.dmg)
-- [TaskManager-0.2.3.pkg](https://github.com/OrsonKrennlc/swift-task-manager/releases/download/v0.2.3/TaskManager-0.2.3.pkg)
+- [TaskManager-0.3.0.dmg](https://github.com/OrsonKrennlc/swift-task-manager/releases/download/v0.3.0/TaskManager-0.3.0.dmg)
+- [TaskManager-0.3.0.pkg](https://github.com/OrsonKrennlc/swift-task-manager/releases/download/v0.3.0/TaskManager-0.3.0.pkg)
 
 ## 首次启动
 

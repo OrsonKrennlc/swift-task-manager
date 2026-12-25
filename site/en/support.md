@@ -13,7 +13,7 @@ nav: support
 If you run into an issue, file it on [GitHub Issues](https://github.com/OrsonKrennlc/swift-task-manager/issues) and include:
 
 - Your macOS version and Mac model (Apple Silicon)
-- The TaskManager version (currently v0.2.3)
+- The TaskManager version (currently v0.3.0)
 - Steps to reproduce, plus the status shown under Settings › Background Service
 
 ## Read the docs first

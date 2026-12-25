@@ -39,10 +39,10 @@
 
 ## 安装
 
-从 [Releases](https://github.com/OrsonKrennlc/swift-task-manager/releases/tag/v0.2.3) 任选一种安装包：
+从 [Releases](https://github.com/OrsonKrennlc/swift-task-manager/releases/tag/v0.3.0) 任选一种安装包：
 
-- **DMG**（`TaskManager-0.2.3.dmg`）：打开磁盘映像，把 `TaskManager.app` 拖进“应用程序”文件夹。
-- **PKG**（`TaskManager-0.2.3.pkg`）：双击运行安装器，按提示安装到“应用程序”。
+- **DMG**（`TaskManager-0.3.0.dmg`）：打开磁盘映像，把 `TaskManager.app` 拖进“应用程序”文件夹。
+- **PKG**（`TaskManager-0.3.0.pkg`）：双击运行安装器，按提示安装到“应用程序”。
 
 然后：
 
@@ -123,7 +123,7 @@ Tests/CoreTests/          解析器、历史聚合、进程采样与 XPC 编解�
 TaskManager is a lightweight, native macOS performance monitor built with Swift and SwiftUI. It shows aggregate CPU, GPU, memory, disk, network, power, battery and thermal pressure data from `powermetrics`, Mach kernel counters and `libproc`, plus a process list. It can end ordinary processes of the current user, but has no arbitrary command execution and cannot change system settings.
 
 - **Requirements:** macOS 14.0+, Apple Silicon, Swift 6.4 / Xcode 27 to build.
-- **Install:** download either `TaskManager-0.2.3.dmg` or `TaskManager-0.2.3.pkg` from the [v0.2.3 release](https://github.com/OrsonKrennlc/swift-task-manager/releases/tag/v0.2.3). Open the DMG and drag `TaskManager.app` to Applications, or run the PKG installer. Right-click → Open the first time, then click **Register Background Service** and approve TaskManager in **System Settings › General › Login Items & Extensions**. The build is ad-hoc signed and not notarized.
+- **Install:** download either `TaskManager-0.3.0.dmg` or `TaskManager-0.3.0.pkg` from the [v0.3.0 release](https://github.com/OrsonKrennlc/swift-task-manager/releases/tag/v0.3.0). Open the DMG and drag `TaskManager.app` to Applications, or run the PKG installer. Right-click → Open the first time, then click **Register Background Service** and approve TaskManager in **System Settings › General › Login Items & Extensions**. The build is ad-hoc signed and not notarized.
 - **UI:** System / 中文 / English, System / Light / Dark, all switchable in Settings without relaunch. Optional menu bar indicator (graphics or text) with CPU load, GPU load, network throughput, temperature and fan speed; optionally hide the Dock icon while the indicator is on.
 - **Processes:** the Processes page lists name, PID, user, CPU %, memory, state and start time with sorting, search, multi-select and an inspector for path, command line, parent, threads and CPU time. End Task sends SIGTERM then SIGKILL; PID 0/1, SIP-protected system processes, other users' processes and TaskManager's own app/helper/powermetrics are protected. CPU % can be shown as a share of the whole machine (default) or of one core.
 - **Build from source:** `./Scripts/build-app.sh`, then open `build/TaskManager.app`. Run tests with `swift test`.
