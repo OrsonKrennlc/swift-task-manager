@@ -13,7 +13,7 @@ nav: support
 如果遇到问题，可以在 [GitHub Issues](https://github.com/OrsonKrennlc/swift-task-manager/issues) 提交反馈，并附上：
 
 - macOS 版本与 Mac 型号（Apple Silicon）
-- TaskManager 版本（当前为 v0.3.0）
+- TaskManager 版本（当前为 v0.3.1）
 - 问题复现步骤，以及设置 › 后台服务里显示的状态
 
 ## 先看文档

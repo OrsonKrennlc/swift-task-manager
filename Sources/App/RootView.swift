@@ -5,6 +5,7 @@ struct RootView: View {
     @EnvironmentObject private var model: MonitorModel
     @EnvironmentObject private var helper: HelperConnection
     @Environment(\.openSettings) private var openSettings
+    @State private var performanceExpanded = false
 
     var body: some View {
         NavigationSplitView {
@@ -14,41 +15,121 @@ struct RootView: View {
             detail
         }
         .navigationTitle(model.page.title)
-        .navigationSubtitle(subtitle)
         .toolbar {
-            ToolbarItemGroup(placement: .primaryAction) {
-                if helper.serviceState == .enabled && model.page != .process {
-                    Picker(L10n.t("时间范围"), selection: Binding(get: { model.selectedRange }, set: { model.setHistoryWindow($0) })) {
-                        ForEach(HistoryWindow.allCases) { window in
-                            Text(window.label).tag(window)
-                        }
-                    }
-                    .pickerStyle(.menu)
-                    .help(L10n.t("曲线显示的时间范围"))
+            rangeToolbarItem
+            statusToolbarItem
+        }
+    }
+
+    @ToolbarContentBuilder
+    private var rangeToolbarItem: some ToolbarContent {
+        if helper.serviceState == .enabled && model.page != .process {
+            if #available(macOS 26.0, *) {
+                ToolbarItem(placement: .primaryAction) {
+                    rangeMenu
                 }
+                .sharedBackgroundVisibility(.hidden)
+            } else {
+                ToolbarItem(placement: .primaryAction) {
+                    rangeMenu
+                }
+            }
+        }
+    }
+
+    @ToolbarContentBuilder
+    private var statusToolbarItem: some ToolbarContent {
+        if #available(macOS 26.0, *) {
+            ToolbarItem(placement: .primaryAction) {
+                statusBadge
+            }
+            .sharedBackgroundVisibility(.hidden)
+        } else {
+            ToolbarItem(placement: .primaryAction) {
                 statusBadge
             }
         }
     }
 
-    private var subtitle: String {
-        let device = L10n.f("%@ · %@ 核 · %@", [model.machine.model, "\(model.machine.logicalCPUs)", Fmt.bytes(model.machine.totalMemory)])
-        guard let latest = model.latest else { return device }
-        return L10n.f("%@ · 更新于 %@", [device, Fmt.clock(latest.date)])
+    private var rangeMenu: some View {
+        Menu {
+            ForEach(HistoryWindow.allCases) { window in
+                Button {
+                    model.setHistoryWindow(window)
+                } label: {
+                    if window == model.selectedRange {
+                        Label(window.label, systemImage: "checkmark")
+                    } else {
+                        Text(window.label)
+                    }
+                }
+            }
+        } label: {
+            ToolbarCapsuleLabel(text: model.selectedRange.label,
+                                dotColor: nil,
+                                showsChevron: true)
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .fixedSize()
+        .padding(.trailing, 8)
+        .help(L10n.t("曲线显示的时间范围"))
+        .accessibilityLabel(Text(L10n.t("时间范围")))
+    }
+
+    private var performanceChildren: [SidebarPage] {
+        SidebarPage.allCases.filter { page in
+            guard page != .overview, page != .process else { return false }
+            if page == .battery {
+                return model.latest?.power.battery != nil || model.latest == nil
+            }
+            return true
+        }
     }
 
     private var sidebar: some View {
         List(selection: $model.page) {
-            Section(L10n.t("性能")) {
-                ForEach(SidebarPage.allCases) { page in
-                    if page != .battery || model.latest?.power.battery != nil || model.latest == nil {
+            Section {
+                HStack(spacing: 4) {
+                    Label(L10n.t("性能"), systemImage: SidebarPage.overview.symbol)
+                    Spacer(minLength: 4)
+                    Button {
+                        withAnimation(.easeInOut(duration: 0.15)) {
+                            performanceExpanded.toggle()
+                        }
+                    } label: {
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(.secondary)
+                            .rotationEffect(.degrees(performanceExpanded ? 90 : 0))
+                            .frame(width: 20, height: 20)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .help(L10n.t(performanceExpanded ? "收起" : "展开"))
+                    .accessibilityLabel(Text(L10n.t(performanceExpanded ? "收起" : "展开")))
+                }
+                .contentShape(Rectangle())
+                .tag(SidebarPage.overview)
+
+                if performanceExpanded {
+                    ForEach(performanceChildren) { page in
                         Label(page.title, systemImage: page.symbol)
+                            .padding(.leading, 18)
                             .tag(page)
                     }
                 }
+
+                Label(SidebarPage.process.title, systemImage: SidebarPage.process.symbol)
+                    .tag(SidebarPage.process)
             }
         }
         .listStyle(.sidebar)
+        .onAppear {
+            if model.page != .overview, model.page != .process {
+                performanceExpanded = true
+            }
+        }
         .safeAreaInset(edge: .bottom) {
             ServiceStatusFooter()
                 .environmentObject(model)
@@ -140,27 +221,56 @@ struct RootView: View {
     }
 
     private var statusBadge: some View {
-        HStack(spacing: 6) {
-            Circle()
-                .fill(statusColor)
-                .frame(width: 8, height: 8)
-            Text(statusText)
-                .font(.caption.weight(.medium))
-                .foregroundStyle(.secondary)
+        Group {
+            if helper.samplingState == .running {
+                Menu {
+                    ForEach(SampleRate.allCases) { rate in
+                        Button {
+                            model.setSampleRate(rate)
+                        } label: {
+                            if rate == model.sampleRate {
+                                Label(intervalLabel(rate), systemImage: "checkmark")
+                            } else {
+                                Text(intervalLabel(rate))
+                            }
+                        }
+                    }
+                } label: {
+                    ToolbarCapsuleLabel(text: intervalLabel(model.sampleRate),
+                                        dotColor: statusColor,
+                                        showsChevron: true)
+                }
+                .menuStyle(.button)
+                .buttonStyle(.plain)
+                .fixedSize()
+                .help(L10n.t("采样间隔"))
+                .accessibilityLabel(Text(L10n.f("采样状态：%@", [statusText])))
+            } else {
+                ToolbarCapsuleLabel(text: statusText,
+                                    dotColor: statusColor,
+                                    showsChevron: false)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityLabel(Text(L10n.f("采样状态：%@", [statusText])))
+            }
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 5)
-        .background(.regularMaterial, in: Capsule())
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(Text(L10n.f("采样状态：%@", [statusText])))
+        .padding(.trailing, 12)
+    }
+
+    private func intervalLabel(_ rate: SampleRate) -> String {
+        let compact = rate.localizedLabel.replacingOccurrences(of: " ", with: "")
+        return L10n.f("每%@采样", [compact])
     }
 
     private var statusText: String {
         switch helper.samplingState {
-        case .running: L10n.f("采样中 · 每 %@", [model.sampleRate.localizedLabel])
-        case .starting: L10n.t("正在启动")
-        case .idle: L10n.t("已暂停")
-        case .failed: L10n.t("已中断")
+        case .running:
+            return intervalLabel(model.sampleRate)
+        case .starting:
+            return L10n.t("正在启动")
+        case .idle:
+            return L10n.t("已暂停")
+        case .failed:
+            return L10n.t("已中断")
         }
     }
 
@@ -171,6 +281,59 @@ struct RootView: View {
         case .idle: .secondary
         case .failed: .red
         }
+    }
+}
+
+/// Compact glass capsule matching the design canvas: 24pt high, 6pt horizontal padding,
+/// optional 7pt status dot, 13pt medium label and 10pt semibold up/down chevrons.
+private struct ToolbarCapsuleLabel: View {
+    let text: String
+    let dotColor: Color?
+    let showsChevron: Bool
+
+    var body: some View {
+        HStack(spacing: 0) {
+            if let dotColor {
+                Circle()
+                    .fill(dotColor)
+                    .frame(width: 7, height: 7)
+            }
+            Text(text)
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(.primary)
+                .lineLimit(1)
+                .padding(.leading, dotColor == nil ? 0 : 5)
+            if showsChevron {
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(.primary)
+                    .padding(.leading, 2)
+            }
+        }
+        .padding(.horizontal, 6)
+        .frame(height: 24)
+        .background {
+            Capsule(style: .continuous)
+                .fill(.regularMaterial)
+                .overlay {
+                    Capsule(style: .continuous)
+                        .fill(
+                            LinearGradient(
+                                colors: [Color.white.opacity(0.28), Color.white.opacity(0.06)],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                        )
+                        .blendMode(.plusLighter)
+                }
+                .overlay {
+                    Capsule(style: .continuous)
+                        .strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.5)
+                }
+                .shadow(color: Color.black.opacity(0.05), radius: 7, x: 0, y: 5)
+                .shadow(color: Color.black.opacity(0.04), radius: 0.5, x: 0, y: 0)
+        }
+        .contentShape(Capsule())
     }
 }
 

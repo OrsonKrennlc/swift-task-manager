@@ -4,21 +4,21 @@ permalink: /en/docs/
 title: Install & first launch
 lang: en
 alternate: /docs/
-description: Download v0.3.0, complete first launch and approve the background helper.
+description: Download v0.3.1, complete first launch and approve the background helper.
 nav: docs
 ---
 
 ## Download
 
-Pick either package from [GitHub Releases](https://github.com/OrsonKrennlc/swift-task-manager/releases/tag/v0.3.0):
+Pick either package from [GitHub Releases](https://github.com/OrsonKrennlc/swift-task-manager/releases/tag/v0.3.1):
 
-- **DMG** (`TaskManager-0.3.0.dmg`): open the disk image and drag `TaskManager.app` into the Applications folder.
-- **PKG** (`TaskManager-0.3.0.pkg`): double-click the installer and follow the prompts to install into Applications.
+- **DMG** (`TaskManager-0.3.1.dmg`): open the disk image and drag `TaskManager.app` into the Applications folder.
+- **PKG** (`TaskManager-0.3.1.pkg`): double-click the installer and follow the prompts to install into Applications.
 
 You can also download them directly:
 
-- [TaskManager-0.3.0.dmg](https://github.com/OrsonKrennlc/swift-task-manager/releases/download/v0.3.0/TaskManager-0.3.0.dmg)
-- [TaskManager-0.3.0.pkg](https://github.com/OrsonKrennlc/swift-task-manager/releases/download/v0.3.0/TaskManager-0.3.0.pkg)
+- [TaskManager-0.3.1.dmg](https://github.com/OrsonKrennlc/swift-task-manager/releases/download/v0.3.1/TaskManager-0.3.1.dmg)
+- [TaskManager-0.3.1.pkg](https://github.com/OrsonKrennlc/swift-task-manager/releases/download/v0.3.1/TaskManager-0.3.1.pkg)
 
 ## First launch
 

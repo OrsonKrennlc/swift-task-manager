@@ -17,6 +17,7 @@ struct TaskManagerApp: App {
                 .frame(minWidth: 1060, minHeight: 600)
         }
         .defaultSize(width: 1120, height: 760)
+        .windowToolbarStyle(.unifiedCompact)
         .commands {
             CommandGroup(replacing: .newItem) {}
             CommandMenu(L10n.t("监控")) {

@@ -4,15 +4,105 @@ import TaskManagerCore
 
 // MARK: - Process page
 
+private enum ProcessSortColumn: String, CaseIterable {
+    case name
+    case pid
+    case user
+    case cpu
+    case memory
+    case state
+    case start
+
+    var title: String {
+        switch self {
+        case .name: L10n.t("进程名")
+        case .pid: "PID"
+        case .user: L10n.t("用户")
+        case .cpu: L10n.t("CPU %")
+        case .memory: L10n.t("内存")
+        case .state: L10n.t("状态")
+        case .start: L10n.t("启动时间")
+        }
+    }
+
+    /// Initial fixed widths; the name column takes the remaining width.
+    var defaultWidth: CGFloat {
+        switch self {
+        case .name: 240
+        case .pid: 64
+        case .user: 84
+        case .cpu: 72
+        case .memory: 82
+        case .state: 56
+        case .start: 92
+        }
+    }
+
+    var minWidth: CGFloat {
+        switch self {
+        case .name: 120
+        case .pid: 50
+        case .user: 56
+        case .cpu: 58
+        case .memory: 68
+        case .state: 46
+        case .start: 82
+        }
+    }
+
+    /// The column immediately to the left, whose border this column's resize handle adjusts.
+    var previousColumn: ProcessSortColumn? {
+        switch self {
+        case .name: nil
+        case .pid: .name
+        case .user: .pid
+        case .cpu: .user
+        case .memory: .cpu
+        case .state: .memory
+        case .start: .state
+        }
+    }
+
+    var alignment: Alignment {
+        switch self {
+        case .name, .user, .state, .start: .leading
+        case .pid, .cpu, .memory: .trailing
+        }
+    }
+
+    var prefersAscending: Bool {
+        switch self {
+        case .cpu, .memory: false
+        default: true
+        }
+    }
+}
+
+/// macOS 27 reports SRUN for sleeping processes through both libproc and sysctl. Treat a runnable
+/// process as sleeping until it actually spends CPU time in the sample window (and would display a
+/// non-zero percentage in the current CPU display mode).
+private func effectiveProcessState(_ entry: ProcessEntry,
+                                  logicalCPUs: Int,
+                                  mode: ProcessCPUDisplayMode) -> ProcessState {
+    guard entry.state == .runnable else { return entry.state }
+    let cores = entry.cpuCores ?? 0
+    let threshold: Double
+    switch mode {
+    case .wholeMachine: threshold = 0.0005 * Double(max(logicalCPUs, 1))
+    case .perCore: threshold = 0.0005
+    }
+    return cores < threshold ? .sleeping : .runnable
+}
+
 struct ProcessListView: View {
     @EnvironmentObject private var model: MonitorModel
     @EnvironmentObject private var helper: HelperConnection
 
     @State private var searchText = ""
     @State private var selection: Set<Int32> = []
-    @State private var sortOrder: [KeyPathComparator<ProcessEntry>] = [
-        KeyPathComparator(\ProcessEntry.cpuCoresSortValue, order: .reverse),
-    ]
+    @State private var sortKey: ProcessSortColumn = .cpu
+    @State private var sortAscending = false
+    @State private var anchorPID: Int32?
     @State private var showInspector = false
     @State private var details: ProcessDetails?
     @State private var detailsPID: Int32?
@@ -21,8 +111,16 @@ struct ProcessListView: View {
     @State private var showTerminateConfirm = false
     @State private var notice: ProcessNotice?
     @State private var isTerminating = false
+    @State private var columnWidths: [ProcessSortColumn: CGFloat] = Dictionary(
+        uniqueKeysWithValues: ProcessSortColumn.allCases.map { ($0, $0.defaultWidth) }
+    )
+    @State private var hasCustomWidths = false
+    @State private var dragBaseline: [ProcessSortColumn: CGFloat]?
+    @State private var draggingColumn: ProcessSortColumn?
 
     private static let refreshIntervalMilliseconds = 1000
+    private static let topID = "process-list-top"
+    private static let tableSpace = "process-table-space"
 
     private var snapshot: ProcessSnapshot? { helper.processSnapshot }
     private var entries: [ProcessEntry] { snapshot?.entries ?? [] }
@@ -41,9 +139,7 @@ struct ProcessListView: View {
                     || (entry.executablePath?.localizedCaseInsensitiveContains(query) ?? false)
             }
         }
-        // Sort explicitly as well: Table's initial `sortOrder` highlights the column header but does not
-        // reorder rows until the user clicks a header on some macOS versions.
-        return matched.sorted(using: sortOrder)
+        return sortedEntries(matched)
     }
 
     var body: some View {
@@ -55,6 +151,10 @@ struct ProcessListView: View {
             }
         }
         .background(Color(nsColor: .windowBackgroundColor))
+        .inspector(isPresented: $showInspector) {
+            inspectorContent
+                .inspectorColumnWidth(min: 210, ideal: 240, max: 300)
+        }
         .onAppear { syncProcessStreaming() }
         .onDisappear { helper.stopProcessStreaming() }
         .onChange(of: helper.serviceState) { _, _ in
@@ -176,99 +276,101 @@ struct ProcessListView: View {
         return L10n.f("显示 %@ / %@ 个进程", ["\(filteredEntries.count)", "\(entries.count)"])
     }
 
-    private var nameColumn: some TableColumnContent<ProcessEntry, KeyPathComparator<ProcessEntry>> {
-        TableColumn(L10n.t("进程名"), value: \.name) { entry in
-            ProcessNameCell(entry: entry)
+    // MARK: Sorting
+
+    private func sortedEntries(_ list: [ProcessEntry]) -> [ProcessEntry] {
+        guard list.count > 1 else { return list }
+        let key = sortKey
+        let ascending = sortAscending
+        return list.sorted { lhs, rhs in
+            let result: ComparisonResult
+            switch key {
+            case .name:
+                result = lhs.name.localizedStandardCompare(rhs.name)
+            case .pid:
+                result = lhs.pid == rhs.pid ? .orderedSame : (lhs.pid < rhs.pid ? .orderedAscending : .orderedDescending)
+            case .user:
+                result = lhs.userName.localizedStandardCompare(rhs.userName)
+            case .cpu:
+                let a = lhs.cpuCores ?? -1
+                let b = rhs.cpuCores ?? -1
+                result = a == b ? .orderedSame : (a < b ? .orderedAscending : .orderedDescending)
+            case .memory:
+                let a = lhs.memoryFootprint ?? 0
+                let b = rhs.memoryFootprint ?? 0
+                result = a == b ? .orderedSame : (a < b ? .orderedAscending : .orderedDescending)
+            case .state:
+                let a = effectiveProcessState(lhs, logicalCPUs: logicalCPUs, mode: model.processCPUDisplay).sortOrder
+                let b = effectiveProcessState(rhs, logicalCPUs: logicalCPUs, mode: model.processCPUDisplay).sortOrder
+                result = a == b ? .orderedSame : (a < b ? .orderedAscending : .orderedDescending)
+            case .start:
+                let a = lhs.startDate ?? .distantPast
+                let b = rhs.startDate ?? .distantPast
+                result = a == b ? .orderedSame : (a < b ? .orderedAscending : .orderedDescending)
+            }
+            if result == .orderedSame { return lhs.pid < rhs.pid }
+            return ascending ? result == .orderedAscending : result == .orderedDescending
         }
-        .width(min: 170, ideal: 220, max: 360)
     }
 
-    private var pidColumn: some TableColumnContent<ProcessEntry, KeyPathComparator<ProcessEntry>> {
-        TableColumn(L10n.t("PID"), value: \.pid) { entry in
-            Text(verbatim: String(entry.pid))
-                .monospacedDigit()
+    private func toggleSort(_ column: ProcessSortColumn) {
+        if sortKey == column {
+            sortAscending.toggle()
+        } else {
+            sortKey = column
+            sortAscending = column.prefersAscending
         }
-        .width(min: 56, ideal: 64, max: 80)
     }
 
-    private var userColumn: some TableColumnContent<ProcessEntry, KeyPathComparator<ProcessEntry>> {
-        TableColumn(L10n.t("用户"), value: \.userName) { entry in
-            Text(entry.userName)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-        }
-        .width(min: 60, ideal: 80, max: 120)
-    }
-
-    private var cpuColumn: some TableColumnContent<ProcessEntry, KeyPathComparator<ProcessEntry>> {
-        TableColumn(L10n.t("CPU %"), value: \.cpuCoresSortValue) { entry in
-            Text(cpuText(for: entry))
-                .monospacedDigit()
-                .frame(maxWidth: .infinity, alignment: .trailing)
-        }
-        .width(min: 62, ideal: 72, max: 90)
-    }
-
-    private var memoryColumn: some TableColumnContent<ProcessEntry, KeyPathComparator<ProcessEntry>> {
-        TableColumn(L10n.t("内存"), value: \.memoryFootprintSortValue) { entry in
-            Text(entry.memoryFootprint.map { Fmt.bytes($0) } ?? "—")
-                .monospacedDigit()
-                .frame(maxWidth: .infinity, alignment: .trailing)
-        }
-        .width(min: 70, ideal: 80, max: 96)
-    }
-
-    private var stateColumn: some TableColumnContent<ProcessEntry, KeyPathComparator<ProcessEntry>> {
-        TableColumn(L10n.t("状态"), value: \.stateSortOrder) { entry in
-            let state = displayedState(for: entry)
-            Text(stateLabel(state))
-                .foregroundStyle(stateColor(state))
-                .lineLimit(1)
-        }
-        .width(min: 52, ideal: 60, max: 76)
-    }
-
-    /// macOS 27 reports SRUN for sleeping processes through both libproc and sysctl. Until they use CPU
-    /// in the sample window, ordinary non-stopped processes are shown as sleeping.
     private func displayedState(for entry: ProcessEntry) -> ProcessState {
-        if entry.state == .runnable, (entry.cpuCores ?? 0) < 0.0005 { return .sleeping }
-        return entry.state
+        effectiveProcessState(entry, logicalCPUs: logicalCPUs, mode: model.processCPUDisplay)
     }
 
-    private var startColumn: some TableColumnContent<ProcessEntry, KeyPathComparator<ProcessEntry>> {
-        TableColumn(L10n.t("启动时间"), value: \.startDateSortValue) { entry in
-            Text(Fmt.processStartCompact(entry.startDate))
-                .foregroundStyle(.secondary)
-                .monospacedDigit()
-                .lineLimit(1)
-        }
-        .width(min: 92, ideal: 104, max: 120)
-    }
+    // MARK: Table
 
     private var processTable: some View {
-        Table(filteredEntries, selection: $selection, sortOrder: $sortOrder) {
-            nameColumn
-            pidColumn
-            userColumn
-            cpuColumn
-            memoryColumn
-            stateColumn
-            startColumn
-        }
-        .tableStyle(.inset)
-        .alternatingRowBackgrounds()
-        .contextMenu(forSelectionType: Int32.self) { ids in
-            contextMenu(for: ids)
-        } primaryAction: { ids in
-            if ids.count == 1, let pid = ids.first {
-                showInspector = true
-                selection = [pid]
+        let rows = filteredEntries
+        return GeometryReader { geometry in
+            let availableWidth = geometry.size.width
+            let widths = resolvedWidths(availableWidth: availableWidth)
+            let totalWidth = ProcessSortColumn.allCases.reduce(CGFloat.zero) { $0 + (widths[$1] ?? 0) }
+            let contentWidth = max(availableWidth, totalWidth)
+            ScrollView(.horizontal) {
+                VStack(spacing: 0) {
+                    columnHeader(widths: widths, contentWidth: contentWidth, availableWidth: availableWidth)
+                    Divider()
+                    ScrollViewReader { proxy in
+                        ScrollView(.vertical) {
+                            LazyVStack(spacing: 0) {
+                                Color.clear
+                                    .frame(height: 0)
+                                    .id(Self.topID)
+                                ForEach(rows.indices, id: \.self) { index in
+                                    rowView(rows[index], index: index, widths: widths,
+                                            contentWidth: contentWidth)
+                                }
+                            }
+                            .padding(.bottom, 6)
+                        }
+                        .onChange(of: sortKey) { _, _ in
+                            proxy.scrollTo(Self.topID, anchor: .top)
+                        }
+                        .onChange(of: sortAscending) { _, _ in
+                            proxy.scrollTo(Self.topID, anchor: .top)
+                        }
+                    }
+                    .overlay {
+                        if snapshot != nil, rows.isEmpty {
+                            ContentUnavailableView {
+                                Label(L10n.t("没有匹配的进程"), systemImage: "magnifyingglass")
+                            }
+                        }
+                    }
+                }
+                .frame(width: contentWidth, height: geometry.size.height, alignment: .topLeading)
             }
         }
-        .inspector(isPresented: $showInspector) {
-            inspectorContent
-                .inspectorColumnWidth(min: 210, ideal: 240, max: 300)
-        }
+        .coordinateSpace(.named(Self.tableSpace))
         .onChange(of: selection) { _, newValue in
             if newValue.count == 1 { showInspector = true }
             updateDetails(for: newValue)
@@ -278,43 +380,243 @@ struct ProcessListView: View {
             let existing = Set(newValue.entries.map(\.pid))
             let pruned = selection.intersection(existing)
             if pruned != selection { selection = pruned }
+            if let anchor = anchorPID, !existing.contains(anchor) { anchorPID = nil }
             if let pid = detailsPID, !existing.contains(pid) {
                 details = nil
                 detailsPID = nil
             }
         }
-        .overlay {
-            if snapshot != nil, filteredEntries.isEmpty {
-                ContentUnavailableView {
-                    Label(L10n.t("没有匹配的进程"), systemImage: "magnifyingglass")
+    }
+
+    // MARK: Column layout and resizing
+
+    private func resolvedWidths(availableWidth: CGFloat) -> [ProcessSortColumn: CGFloat] {
+        if hasCustomWidths {
+            var widths = columnWidths
+            for column in ProcessSortColumn.allCases where widths[column] == nil {
+                widths[column] = column.defaultWidth
+            }
+            return widths
+        }
+        var widths = columnWidths
+        let fixed = ProcessSortColumn.allCases
+            .filter { $0 != .name }
+            .reduce(CGFloat.zero) { $0 + (columnWidths[$1] ?? $1.defaultWidth) }
+        widths[.name] = max(ProcessSortColumn.name.minWidth, availableWidth - fixed)
+        return widths
+    }
+
+    private func resizeGesture(for rightColumn: ProcessSortColumn, availableWidth: CGFloat) -> some Gesture {
+        // Use the fixed table coordinate space: the divider moves with the column, so a local
+        // coordinate space would make the translation feed back into the width and oscillate.
+        DragGesture(minimumDistance: 1, coordinateSpace: .named(Self.tableSpace))
+            .onChanged { value in
+                if draggingColumn != rightColumn {
+                    draggingColumn = rightColumn
+                    dragBaseline = resolvedWidths(availableWidth: availableWidth)
                 }
+                guard let baseline = dragBaseline, let leftColumn = rightColumn.previousColumn else { return }
+                // Only the column to the left of the divider changes width; every column to the right
+                // keeps its width and moves along with the divider.
+                var updated = baseline
+                let baseLeft = baseline[leftColumn] ?? leftColumn.defaultWidth
+                updated[leftColumn] = max(leftColumn.minWidth, baseLeft + value.translation.width)
+                columnWidths = updated
+                hasCustomWidths = true
+            }
+            .onEnded { _ in
+                draggingColumn = nil
+                dragBaseline = nil
+            }
+    }
+
+    private func columnHeader(widths: [ProcessSortColumn: CGFloat], contentWidth: CGFloat,
+                              availableWidth: CGFloat) -> some View {
+        HStack(spacing: 0) {
+            ForEach(ProcessSortColumn.allCases, id: \.self) { column in
+                headerCell(column)
+                    .frame(width: widths[column], alignment: column.alignment)
+                    .overlay(alignment: .leading) {
+                        if column.previousColumn != nil {
+                            ZStack {
+                                Color.clear
+                                Rectangle()
+                                    .fill(Color(nsColor: .separatorColor).opacity(0.6))
+                                    .frame(width: 1)
+                                    .padding(.vertical, 4)
+                            }
+                            .frame(width: 11)
+                            .offset(x: -5.5)
+                            .contentShape(Rectangle())
+                            .gesture(resizeGesture(for: column, availableWidth: availableWidth))
+                            .onHover { inside in
+                                if inside {
+                                    NSCursor.resizeLeftRight.set()
+                                } else {
+                                    NSCursor.arrow.set()
+                                }
+                            }
+                            .onTapGesture {}
+                        }
+                    }
             }
         }
+        .frame(width: contentWidth, alignment: .leading)
+        .frame(height: 30)
+        .background(Color(nsColor: .controlBackgroundColor).opacity(0.55))
+    }
+
+    private func headerCell(_ column: ProcessSortColumn) -> some View {
+        HStack(spacing: 3) {
+            Text(column.title)
+                .font(.caption.weight(.medium))
+                .foregroundStyle(sortKey == column ? Color.primary : Color.secondary)
+                .lineLimit(1)
+            if sortKey == column {
+                Image(systemName: sortAscending ? "chevron.up" : "chevron.down")
+                    .font(.system(size: 9, weight: .semibold))
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: column.alignment)
+        .padding(.horizontal, column == .name ? 12 : 10)
+        .padding(.vertical, 6)
+        .contentShape(Rectangle())
+        .onTapGesture { toggleSort(column) }
+    }
+
+    private func rowView(_ entry: ProcessEntry, index: Int, widths: [ProcessSortColumn: CGFloat],
+                         contentWidth: CGFloat) -> some View {
+        HStack(spacing: 0) {
+            rowCell(entry, column: .name, width: widths[.name] ?? ProcessSortColumn.name.minWidth)
+            rowCell(entry, column: .pid, width: widths[.pid] ?? ProcessSortColumn.pid.defaultWidth)
+            rowCell(entry, column: .user, width: widths[.user] ?? ProcessSortColumn.user.defaultWidth)
+            rowCell(entry, column: .cpu, width: widths[.cpu] ?? ProcessSortColumn.cpu.defaultWidth)
+            rowCell(entry, column: .memory, width: widths[.memory] ?? ProcessSortColumn.memory.defaultWidth)
+            rowCell(entry, column: .state, width: widths[.state] ?? ProcessSortColumn.state.defaultWidth)
+            rowCell(entry, column: .start, width: widths[.start] ?? ProcessSortColumn.start.defaultWidth)
+        }
+        .font(.callout)
+        .lineLimit(1)
+        .frame(width: contentWidth, alignment: .leading)
+        .clipped()
+        .frame(height: 28)
+        .background(rowBackground(for: entry, index: index))
+        .contentShape(Rectangle())
+        .onTapGesture { handleRowClick(entry) }
+        .contextMenu { rowContextMenu(for: entry) }
+    }
+
+    private func rowCell(_ entry: ProcessEntry, column: ProcessSortColumn, width: CGFloat) -> some View {
+        rowCellContent(entry, column: column)
+            .frame(maxWidth: .infinity, alignment: column.alignment)
+            .padding(.horizontal, column == .name ? 12 : 10)
+            .frame(width: width, alignment: column.alignment)
+            .overlay(alignment: .leading) {
+                if column != .name {
+                    Rectangle()
+                        .fill(Color(nsColor: .separatorColor).opacity(0.4))
+                        .frame(width: 1)
+                        .padding(.vertical, 5)
+                }
+            }
     }
 
     @ViewBuilder
-    private func contextMenu(for ids: Set<Int32>) -> some View {
-        let selected = entries.filter { ids.contains($0.pid) }
-        Button(L10n.t("结束任务")) {
-            requestTermination(for: selected)
+    private func rowCellContent(_ entry: ProcessEntry, column: ProcessSortColumn) -> some View {
+        switch column {
+        case .name:
+            ProcessNameCell(entry: entry)
+        case .pid:
+            Text(verbatim: String(entry.pid))
+                .monospacedDigit()
+        case .user:
+            Text(entry.userName)
+                .foregroundStyle(.secondary)
+        case .cpu:
+            Text(cpuText(for: entry))
+                .monospacedDigit()
+        case .memory:
+            Text(entry.memoryFootprint.map { Fmt.bytes($0) } ?? "—")
+                .monospacedDigit()
+        case .state:
+            let state = displayedState(for: entry)
+            Text(stateLabel(state))
+                .foregroundStyle(stateColor(state))
+        case .start:
+            Text(Fmt.processStartCompact(entry.startDate))
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
         }
-        .disabled(selected.isEmpty || isTerminating)
+    }
+
+    private func rowBackground(for entry: ProcessEntry, index: Int) -> Color {
+        if selection.contains(entry.pid) { return Color.accentColor.opacity(0.18) }
+        return index.isMultiple(of: 2) ? .clear : Color.primary.opacity(0.035)
+    }
+
+    // MARK: Selection and context menu
+
+    private func handleRowClick(_ entry: ProcessEntry) {
+        let flags = NSApp.currentEvent?.modifierFlags ?? NSEvent.modifierFlags
+        let pid = entry.pid
+
+        if flags.contains(.shift), let anchor = anchorPID {
+            let list = filteredEntries
+            if let a = list.firstIndex(where: { $0.pid == anchor }),
+               let b = list.firstIndex(where: { $0.pid == pid }) {
+                let lower = min(a, b)
+                let upper = max(a, b)
+                selection = Set(list[lower...upper].map(\.pid))
+                return
+            }
+        }
+
+        if flags.contains(.command) {
+            if selection.contains(pid) {
+                selection.remove(pid)
+            } else {
+                selection.insert(pid)
+            }
+            anchorPID = pid
+        } else {
+            selection = [pid]
+            anchorPID = pid
+        }
+    }
+
+    private func contextTargets(for entry: ProcessEntry) -> [ProcessEntry] {
+        if selection.contains(entry.pid), selection.count > 1 {
+            return entries.filter { selection.contains($0.pid) }
+        }
+        return [entry]
+    }
+
+    @ViewBuilder
+    private func rowContextMenu(for entry: ProcessEntry) -> some View {
+        let targets = contextTargets(for: entry)
+        Button(L10n.t("结束任务")) {
+            requestTermination(for: targets)
+        }
+        .disabled(targets.isEmpty || isTerminating)
 
         Divider()
 
         Button(L10n.t("复制 PID")) {
-            copyToPasteboard(selected.map { String($0.pid) }.joined(separator: "\n"))
+            copyToPasteboard(targets.map { String($0.pid) }.joined(separator: "\n"))
         }
-        .disabled(selected.isEmpty)
+        .disabled(targets.isEmpty)
 
         Button(L10n.t("复制路径")) {
-            let paths = selected.compactMap(\.executablePath)
+            let paths = targets.compactMap(\.executablePath)
             if !paths.isEmpty {
                 copyToPasteboard(paths.joined(separator: "\n"))
             }
         }
-        .disabled(selected.allSatisfy { $0.executablePath == nil })
+        .disabled(targets.allSatisfy { $0.executablePath == nil })
     }
+
+    // MARK: Inspector
 
     @ViewBuilder
     private var inspectorContent: some View {
@@ -354,6 +656,8 @@ struct ProcessListView: View {
             details = fetched
         }
     }
+
+    // MARK: Termination
 
     private var terminationPrompt: String {
         let base: String
@@ -488,6 +792,7 @@ private struct ProcessNameCell: View {
                     .padding(.horizontal, 5)
                     .padding(.vertical, 1)
                     .background(Color.primary.opacity(0.08), in: Capsule())
+                    .fixedSize()
             }
         }
     }
@@ -606,8 +911,7 @@ private struct ProcessInspectorView: View {
     }
 
     private var displayedState: ProcessState {
-        if entry.state == .runnable, (entry.cpuCores ?? 0) < 0.0005 { return .sleeping }
-        return entry.state
+        effectiveProcessState(entry, logicalCPUs: logicalCPUs, mode: cpuDisplayMode)
     }
 
     private var stateLabel: String {
