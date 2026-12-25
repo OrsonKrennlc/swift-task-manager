@@ -26,6 +26,9 @@ final class HelperConnection: NSObject, ObservableObject {
     @Published private(set) var samplingState: SamplingState = .idle
     @Published private(set) var lastSnapshot: PerformanceSnapshot?
     @Published private(set) var lastError: LocalizedText?
+    @Published private(set) var processSnapshot: ProcessSnapshot?
+    /// True when the connected helper predates v0.3 and cannot enumerate processes.
+    @Published private(set) var processStreamingUnsupported = false
 
     /// Called on the main actor for every snapshot received from the helper.
     var onSnapshot: ((PerformanceSnapshot) -> Void)?
@@ -38,6 +41,8 @@ final class HelperConnection: NSObject, ObservableObject {
     private var watchdog: Timer?
     private var samplingAttemptAt = Date.distantPast
     private var retriedStaleConnection = false
+    private var processStreamingInterval: Int?
+    private var appliedProcessStreaming: (connection: ObjectIdentifier, interval: Int)?
     private static let helperVersionKey = "registeredHelperVersion"
 
     // MARK: Registration
@@ -132,11 +137,22 @@ final class HelperConnection: NSObject, ObservableObject {
         } catch {
             log.info("unregister during helper update failed: \(error.localizedDescription, privacy: .public)")
         }
-        do {
-            try service.register()
-        } catch {
-            log.error("re-register after helper update failed: \(error.localizedDescription, privacy: .public)")
-            lastError = describe(registrationError: error as NSError)
+        // smd finishes the unregister asynchronously; registering in the same run loop turn fails with
+        // EPERM ("Operation not permitted") and leaves the app stuck without a registration. Wait for the
+        // removal to settle, then register the new helper once so the system can ask for approval.
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 800_000_000)
+            guard let self else { return }
+            do {
+                try self.service.register()
+                self.lastError = nil
+                log.info("re-registered helper for \(HelperConstants.helperVersion, privacy: .public)")
+            } catch {
+                let nsError = error as NSError
+                log.error("re-register after helper update failed: \(nsError.domain, privacy: .public) \(nsError.code) \(nsError.localizedDescription, privacy: .public)")
+                self.lastError = self.describe(registrationError: nsError)
+            }
+            self.refreshServiceState()
         }
     }
 
@@ -199,9 +215,102 @@ final class HelperConnection: NSObject, ObservableObject {
         proxy?.stopSampling {}
     }
 
+    // MARK: Processes
+
+    /// Starts process snapshot pushes at `intervalMilliseconds`. The helper streams snapshots on its own timer
+    /// while the process page is open; stopping sampling does not stop the stream until this is called.
+    func startProcessStreaming(intervalMilliseconds: Int) {
+        processStreamingInterval = max(250, intervalMilliseconds)
+        applyProcessStreaming()
+    }
+
+    func stopProcessStreaming() {
+        let hadDesired = processStreamingInterval != nil
+        let hadApplied = appliedProcessStreaming != nil
+        processStreamingInterval = nil
+        appliedProcessStreaming = nil
+        guard hadDesired || hadApplied, let connection else { return }
+        let proxy = connection.remoteObjectProxyWithErrorHandler { _ in } as? TaskManagerHelperProtocol
+        proxy?.setProcessStreaming(enabled: false, intervalMilliseconds: 0) { _ in }
+    }
+
+    private func applyProcessStreaming() {
+        guard serviceState == .enabled, let interval = processStreamingInterval else { return }
+        if let snapshot = lastSnapshot, snapshot.helperProtocolVersion == nil {
+            if !processStreamingUnsupported {
+                processStreamingUnsupported = true
+                log.info("helper predates process streaming; disabling the process list")
+            }
+            return
+        }
+        processStreamingUnsupported = false
+        let connection = ensureConnection()
+        let id = ObjectIdentifier(connection)
+        if let applied = appliedProcessStreaming, applied.connection == id, applied.interval == interval { return }
+        appliedProcessStreaming = (id, interval)
+        guard let proxy = connection.remoteObjectProxyWithErrorHandler({ [weak self] error in
+            let nsError = error as NSError
+            Task { @MainActor in
+                self?.appliedProcessStreaming = nil
+                log.error("process streaming error: \(nsError.localizedDescription, privacy: .public)")
+            }
+        }) as? TaskManagerHelperProtocol else {
+            appliedProcessStreaming = nil
+            return
+        }
+        proxy.setProcessStreaming(enabled: true, intervalMilliseconds: interval) { [weak self] error in
+            Task { @MainActor in
+                guard let self else { return }
+                if let error {
+                    log.error("setProcessStreaming failed: \(error.localizedDescription, privacy: .public)")
+                    self.appliedProcessStreaming = nil
+                }
+            }
+        }
+    }
+
+    func fetchProcessDetails(pid: Int32, completion: @escaping (ProcessDetails?) -> Void) {
+        guard serviceState == .enabled else {
+            completion(nil)
+            return
+        }
+        let connection = ensureConnection()
+        guard let proxy = connection.remoteObjectProxyWithErrorHandler({ _ in
+            Task { @MainActor in completion(nil) }
+        }) as? TaskManagerHelperProtocol else {
+            completion(nil)
+            return
+        }
+        proxy.processDetails(pid: Int(pid)) { data in
+            let details = data.flatMap(XPCCoding.decodeProcessDetails)
+            Task { @MainActor in completion(details) }
+        }
+    }
+
+    func terminateProcess(pid: Int32, completion: @escaping (ProcessTerminationResponse) -> Void) {
+        guard serviceState == .enabled else {
+            completion(ProcessTerminationResponse(outcome: .notPermitted))
+            return
+        }
+        let connection = ensureConnection()
+        guard let proxy = connection.remoteObjectProxyWithErrorHandler({ _ in
+            Task { @MainActor in completion(ProcessTerminationResponse(outcome: .failed)) }
+        }) as? TaskManagerHelperProtocol else {
+            completion(ProcessTerminationResponse(outcome: .failed))
+            return
+        }
+        proxy.terminateProcess(pid: Int(pid)) { data in
+            let response = data.flatMap(XPCCoding.decodeTerminationResponse)
+                ?? ProcessTerminationResponse(outcome: .failed)
+            Task { @MainActor in completion(response) }
+        }
+    }
+
     /// Called when the app terminates. Waits briefly so the helper receives the stop and powermetrics is reaped.
     func shutdownBlocking() {
         wantsRunning = false
+        processStreamingInterval = nil
+        appliedProcessStreaming = nil
         stopWatchdog()
         guard let connection else { return }
         let proxy = connection.remoteObjectProxyWithErrorHandler { _ in } as? TaskManagerHelperProtocol
@@ -291,6 +400,7 @@ final class HelperConnection: NSObject, ObservableObject {
         failed.interruptionHandler = nil
         failed.invalidate()
         connection = nil
+        appliedProcessStreaming = nil
         guard wantsRunning else { return }
         // The cached connection may point at a helper that already exited after an idle stop. While sampling is
         // wanted, reconnect once from scratch before reporting a failure.
@@ -306,6 +416,7 @@ final class HelperConnection: NSObject, ObservableObject {
     private func handleConnectionLost(_ reason: LocalizedText, from lost: NSXPCConnection) {
         guard lost === connection else { return }
         connection = nil
+        appliedProcessStreaming = nil
         guard wantsRunning else { return }
         // The helper exited (or was killed) while sampling was wanted; reconnect once from scratch. The flag is
         // cleared again once a snapshot arrives, so a helper that keeps dying ends in the failed state instead
@@ -326,7 +437,21 @@ final class HelperConnection: NSObject, ObservableObject {
         }
         retriedStaleConnection = false
         lastSnapshot = snapshot
+        if snapshot.helperProtocolVersion != nil {
+            processStreamingUnsupported = false
+        }
+        if processStreamingInterval != nil {
+            applyProcessStreaming()
+        }
         onSnapshot?(snapshot)
+    }
+
+    private func handleProcessSnapshotData(_ data: Data) {
+        guard let snapshot = XPCCoding.decodeProcessSnapshot(data) else {
+            log.error("failed to decode process snapshot")
+            return
+        }
+        processSnapshot = snapshot
     }
 }
 
@@ -343,5 +468,23 @@ extension HelperConnection: TaskManagerHelperProtocol {
         Task { @MainActor [weak self] in
             self?.handleSnapshotData(data)
         }
+    }
+
+    nonisolated func setProcessStreaming(enabled: Bool, intervalMilliseconds: Int, reply: @escaping (NSError?) -> Void) {
+        // App never receives streaming requests.
+    }
+
+    nonisolated func processSnapshot(_ data: Data) {
+        Task { @MainActor [weak self] in
+            self?.handleProcessSnapshotData(data)
+        }
+    }
+
+    nonisolated func processDetails(pid: Int, reply: @escaping (Data?) -> Void) {
+        // App never receives detail requests.
+    }
+
+    nonisolated func terminateProcess(pid: Int, reply: @escaping (Data?) -> Void) {
+        // App never receives termination requests.
     }
 }

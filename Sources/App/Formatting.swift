@@ -109,6 +109,56 @@ enum Fmt {
         let style = Date.FormatStyle(locale: L10n.language.locale).hour().minute().second()
         return date.formatted(style)
     }
+
+    /// Process CPU usage as a percentage: either of the whole machine (all logical cores = 100 %) or of
+    /// a single core (one fully busy core = 100 %).
+    static func processCPU(_ cores: Double?, logicalCPUs: Int, mode: ProcessCPUDisplayMode) -> String {
+        guard let cores, cores.isFinite else { return "—" }
+        let value: Double
+        switch mode {
+        case .wholeMachine:
+            value = cores / Double(max(logicalCPUs, 1)) * 100
+        case .perCore:
+            value = cores * 100
+        }
+        return String(format: "%.1f%%", max(0, value))
+    }
+
+    /// Accumulated CPU time, e.g. "1h 02m 03s", "3m 12s" or "4.2 s".
+    static func cpuTime(_ seconds: Double) -> String {
+        guard seconds.isFinite, seconds >= 0 else { return "—" }
+        let total = Int(seconds.rounded())
+        let hours = total / 3600
+        let minutes = (total % 3600) / 60
+        let secs = total % 60
+        if hours > 0 { return String(format: "%dh %02dm %02ds", hours, minutes, secs) }
+        if minutes > 0 { return String(format: "%dm %02ds", minutes, secs) }
+        return String(format: "%.1f s", seconds)
+    }
+
+    /// Process start time: month/day and hour:minute, with the year when it is not the current year.
+    static func processStart(_ date: Date?) -> String {
+        guard let date else { return "—" }
+        var style = Date.FormatStyle(locale: L10n.language.locale)
+            .month(.abbreviated).day().hour().minute()
+        if !Calendar.current.isDate(date, equalTo: Date(), toGranularity: .year) {
+            style = style.year()
+        }
+        return date.formatted(style)
+    }
+
+    /// Compact fixed-width variant for the process table, e.g. "12/23 19:45" or "2025/12/23 19:45".
+    static func processStartCompact(_ date: Date?) -> String {
+        guard let date else { return "—" }
+        let calendar = Calendar.current
+        let parts = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: date)
+        let nowYear = calendar.component(.year, from: Date())
+        let time = String(format: "%02d:%02d", parts.hour ?? 0, parts.minute ?? 0)
+        if parts.year == nowYear {
+            return String(format: "%02d/%02d %@", parts.month ?? 0, parts.day ?? 0, time)
+        }
+        return String(format: "%04d/%02d/%02d %@", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0, time)
+    }
 }
 
 extension SampleRate {

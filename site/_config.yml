@@ -1,6 +1,6 @@
 title: TaskManager
 tagline: 原生 macOS 性能监视器
-description: 用 Swift 和 SwiftUI 编写的轻量 macOS 性能监视器。通过 powermetrics 与内核计数器汇总 CPU、GPU、内存、磁盘、网络、功耗、电池和热压力数据。
+description: 用 Swift 和 SwiftUI 编写的轻量 macOS 性能监视器。通过 powermetrics、内核计数器与 libproc 汇总 CPU、GPU、内存、磁盘、网络、功耗、电池、热压力和进程列表。
 lang: zh-CN
 url: "https://www.orsonkrennlc.cc.cd"
 baseurl: "/swift-task-manager"

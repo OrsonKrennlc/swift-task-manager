@@ -43,9 +43,18 @@ final class HelperService: NSObject, TaskManagerHelperProtocol {
     private var intervalMilliseconds = 0
     private var sequence: UInt64 = 0
     private let smc = SMCTemperature()
+    private let clientPID: Int32
+
+    /// Process enumeration state is owned by `processQueue`: the sampler keeps per-process CPU baselines
+    /// between snapshots, and the timer fires there.
+    private let processQueue = DispatchQueue(label: "com.m1.TaskManager.helper.processes", qos: .utility)
+    private var processSampler = ProcessSampler()
+    private var processTimer: DispatchSourceTimer?
+    private var processStreaming = false
 
     init(client: NSXPCConnection) {
         self.client = client
+        self.clientPID = client.processIdentifier
     }
 
     // MARK: TaskManagerHelperProtocol
@@ -98,6 +107,105 @@ final class HelperService: NSObject, TaskManagerHelperProtocol {
         // Helper never receives snapshots from the app.
     }
 
+    func setProcessStreaming(enabled: Bool, intervalMilliseconds: Int, reply: @escaping (NSError?) -> Void) {
+        guard !enabled || (250...10_000).contains(intervalMilliseconds) else {
+            reply(XPCCoding.error(.invalidInterval))
+            return
+        }
+        Self.cancelScheduledExit()
+        processQueue.async { [weak self] in
+            self?.updateProcessStreaming(enabled: enabled, intervalMilliseconds: intervalMilliseconds)
+        }
+        reply(nil)
+    }
+
+    func processSnapshot(_ data: Data) {
+        // Helper never receives process snapshots from the app.
+    }
+
+    func processDetails(pid: Int, reply: @escaping (Data?) -> Void) {
+        processQueue.async {
+            guard pid > 0, pid <= Int(Int32.max), let details = ProcessSampler.details(pid: Int32(pid)) else {
+                reply(nil)
+                return
+            }
+            reply(XPCCoding.encode(details))
+        }
+    }
+
+    func terminateProcess(pid: Int, reply: @escaping (Data?) -> Void) {
+        processQueue.async { [weak self] in
+            guard let self else {
+                reply(nil)
+                return
+            }
+            guard pid > 0, pid <= Int(Int32.max) else {
+                reply(XPCCoding.encode(ProcessTerminationResponse(outcome: .invalidPID)))
+                return
+            }
+            let context = self.makeProcessContext()
+            let response = ProcessSampler.terminate(pid: Int32(pid), context: context)
+            log.info("terminate pid \(pid) outcome=\(response.outcome.rawValue)")
+            reply(XPCCoding.encode(response))
+        }
+    }
+
+    // MARK: Process streaming
+
+    private func updateProcessStreaming(enabled: Bool, intervalMilliseconds: Int) {
+        processTimer?.cancel()
+        processTimer = nil
+        lock.lock()
+        processStreaming = enabled
+        let sampling = process != nil
+        lock.unlock()
+
+        guard enabled else {
+            processSampler.reset()
+            if !sampling { HelperService.scheduleIdleExit() }
+            return
+        }
+        let interval = max(250, intervalMilliseconds)
+        let timer = DispatchSource.makeTimerSource(queue: processQueue)
+        timer.schedule(deadline: .now(), repeating: .milliseconds(interval))
+        timer.setEventHandler { [weak self] in
+            self?.emitProcessSnapshot()
+        }
+        processTimer = timer
+        timer.resume()
+        log.info("process streaming started at \(interval) ms")
+    }
+
+    private func emitProcessSnapshot() {
+        lock.lock()
+        let target = client
+        lock.unlock()
+        guard target != nil else { return }
+        let context = makeProcessContext()
+        let snapshot = processSampler.snapshot(context: context)
+        guard let encoded = XPCCoding.encode(snapshot) else { return }
+        let proxy = target?.remoteObjectProxyWithErrorHandler { error in
+            log.error("process snapshot delivery failed: \(error.localizedDescription, privacy: .public)")
+        } as? TaskManagerHelperProtocol
+        proxy?.processSnapshot(encoded)
+    }
+
+    private func makeProcessContext() -> ProcessContext {
+        lock.lock()
+        let powerMetricsPID = process?.processIdentifier
+        lock.unlock()
+        let uid = ProcessSampler.uid(ofPID: clientPID)
+            ?? ProcessSampler.consoleUserUID()
+            ?? 0
+        return ProcessContext(
+            currentUserUID: uid,
+            clientPID: clientPID,
+            helperPID: getpid(),
+            powerMetricsPID: powerMetricsPID,
+            logicalCPUs: MemoryReader.machineInfo().logicalCPUs
+        )
+    }
+
     // MARK: Events
 
     private func handle(_ event: PowermetricsProcess.Event) {
@@ -134,7 +242,8 @@ final class HelperService: NSObject, TaskManagerHelperProtocol {
             memory: MemoryReader.read(),
             interval: interval,
             temperatureC: smc.cpuTemperature(),
-            fanRPM: smc.fanRPM()
+            fanRPM: smc.fanRPM(),
+            helperProtocolVersion: HelperConstants.protocolVersion
         )
         guard let encoded = XPCCoding.encode(snapshot) else { return }
         let proxy = target?.remoteObjectProxyWithErrorHandler { error in
@@ -151,7 +260,13 @@ final class HelperService: NSObject, TaskManagerHelperProtocol {
         let running = process
         process = nil
         client = nil
+        processStreaming = false
         lock.unlock()
+        processQueue.async { [weak self] in
+            self?.processTimer?.cancel()
+            self?.processTimer = nil
+            self?.processSampler.reset()
+        }
         // The app quit, crashed, or was force quit: nothing will reuse this helper, so exit right away.
         HelperService.cancelScheduledExit()
         log.info("client disconnected; stopping powermetrics and exiting")
@@ -164,13 +279,16 @@ final class HelperService: NSObject, TaskManagerHelperProtocol {
         lock.lock()
         let running = process
         process = nil
+        let streaming = processStreaming
         lock.unlock()
         reply()
         log.info("stop requested; stopping powermetrics")
         running?.stopAndWait()
         // The client keeps its connection open for the next start, so the idle exit is what ends the helper
-        // when sampling stays off. It fires only once launchd will not throttle the next respawn.
-        HelperService.scheduleIdleExit()
+        // when sampling stays off. The process page keeps the helper alive while it is open.
+        if !streaming {
+            HelperService.scheduleIdleExit()
+        }
     }
 
     private static func scheduleExit() {

@@ -112,6 +112,13 @@ public final class PowermetricsProcess: @unchecked Sendable {
         }
     }
 
+    /// PID of the running powermetrics process, for labelling it in the process list.
+    public var processIdentifier: Int32? {
+        terminationLock.lock()
+        defer { terminationLock.unlock() }
+        return process?.processIdentifier
+    }
+
     /// Asks powermetrics to stop. Safe to call from any thread and more than once.
     public func stop() {
         terminationLock.lock()

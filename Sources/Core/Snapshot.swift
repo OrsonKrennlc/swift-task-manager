@@ -8,7 +8,10 @@ public enum HelperConstants {
     public static let appBundleIdentifier = "com.m1.TaskManager"
     public static let appExecutableName = "TaskManager"
     /// Bumped whenever the helper binary changes; the app re-registers the daemon on mismatch.
-    public static let helperVersion = "0.2.1"
+    public static let helperVersion = "0.3.0"
+    /// Bumped when the helper gains new capabilities. Snapshots carry it so the app can detect an older
+    /// helper and degrade instead of calling selectors it does not implement.
+    public static let protocolVersion = 2
 }
 
 /// One CPU frequency residency bucket reported by powermetrics.
@@ -190,9 +193,11 @@ public struct PerformanceSnapshot: Codable, Hashable, Sendable {
     public var temperatureC: Double?
     /// Average fan speed in RPM, read from the SMC by the helper. nil when the machine has no readable fan.
     public var fanRPM: Double?
+    /// Capability version of the helper that produced this snapshot. nil for helpers predating v0.3.
+    public var helperProtocolVersion: Int?
 
     public init(sequence: UInt64, date: Date, power: PowerSample, memory: MemorySample?, interval: Double,
-                temperatureC: Double? = nil, fanRPM: Double? = nil) {
+                temperatureC: Double? = nil, fanRPM: Double? = nil, helperProtocolVersion: Int? = nil) {
         self.sequence = sequence
         self.date = date
         self.power = power
@@ -200,6 +205,7 @@ public struct PerformanceSnapshot: Codable, Hashable, Sendable {
         self.interval = interval
         self.temperatureC = temperatureC
         self.fanRPM = fanRPM
+        self.helperProtocolVersion = helperProtocolVersion
     }
 }
 

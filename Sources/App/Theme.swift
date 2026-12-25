@@ -34,6 +34,7 @@ enum Palette {
         case .network: network
         case .power: power
         case .battery: battery
+        case .process: .accentColor
         }
     }
 

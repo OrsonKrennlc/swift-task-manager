@@ -59,9 +59,30 @@ private struct GeneralSettings: View {
             }
 
             MenuBarSettingsSection()
+            ProcessSettingsSection()
         }
         .formStyle(.grouped)
         .padding(.top, 4)
+    }
+}
+
+private struct ProcessSettingsSection: View {
+    @EnvironmentObject private var model: MonitorModel
+
+    var body: some View {
+        Section {
+            Picker(L10n.t("CPU 占用口径"), selection: Binding(get: { model.processCPUDisplay }, set: { model.setProcessCPUDisplay($0) })) {
+                ForEach(ProcessCPUDisplayMode.allCases) { mode in
+                    Text(mode.title).tag(mode)
+                }
+            }
+        } header: {
+            Text(L10n.t("进程"))
+        } footer: {
+            Text(L10n.t("“占整机百分比”把全部逻辑核心合计为 100%；“占单核百分比”把单个核心满载记为 100%，与活动监视器一致。只能结束当前用户的普通进程；系统进程、其他用户的进程以及 TaskManager 自身的组件受保护。"))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
     }
 }
 
@@ -322,7 +343,7 @@ private struct ServiceSettings: View {
                         .font(.caption)
                         .foregroundStyle(.red)
                 } else {
-                    Text(L10n.t("助手仅提供采样控制与只读快照接口，不包含任何进程管理功能。它由 launchd 在 App 连接时启动：采样停止后会在空闲约 10 秒后退出，App 退出时立即退出。移除后台服务不会删除 App。"))
+                    Text(L10n.t("助手提供采样控制、只读快照、进程枚举与结束进程接口。结束进程仅限当前用户的普通进程，系统进程、其他用户进程和 TaskManager 自身组件会被拒绝；不提供任意命令执行或系统配置能力。它由 launchd 在 App 连接时启动：采样停止后会在空闲约 10 秒后退出，App 退出时立即退出。移除后台服务不会删除 App。"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -373,7 +394,7 @@ private struct AboutSettings: View {
                 Text(L10n.t("TaskManager"))
             }
             Section {
-                Text(L10n.t("一个轻量的性能监视器：CPU、GPU、内存、磁盘、网络、功耗、电池与热压力。界面只展示汇总数据，不列出进程，也不提供任何结束任务或修改系统设置的功能。"))
+                Text(L10n.t("一个轻量的性能监视器：CPU、GPU、内存、磁盘、网络、功耗、电池与热压力，以及进程列表。只能结束当前用户的普通进程；系统进程与 TaskManager 自身组件受保护，也不提供任意命令执行、启动项管理或修改系统设置的功能。"))
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }

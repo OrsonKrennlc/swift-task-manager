@@ -14,8 +14,8 @@ This website only presents TaskManager's overview, documentation and download in
 
 ## App
 
-TaskManager reads system performance data on your Mac to display aggregated metrics in the interface and menu bar. The app has no accounts, telemetry or cloud sync, and does not upload performance data or device information.
+TaskManager reads system performance data on your Mac to display aggregated metrics in the interface and menu bar; while the Processes page is open it also reads the local process list, paths and command lines for sorting, search and details. The app has no accounts, telemetry or cloud sync, and does not upload performance data, process information or device information.
 
 ## Permissions
 
-`powermetrics` requires root. The background helper only starts/stops sampling and pushes read-only snapshots, with no process-management or system-configuration ability. You can remove the background service at any time under Settings › Background Service.
+`powermetrics` requires root. The background helper starts/stops sampling, pushes read-only snapshots, and from v0.3.0 enumerates processes and ends ordinary processes of the current user; it has no arbitrary command execution or system-configuration ability and never uploads process data. You can remove the background service at any time under Settings › Background Service.

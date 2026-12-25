@@ -4,11 +4,11 @@ permalink: /en/docs/usage/
 title: Features & menu bar
 lang: en
 alternate: /docs/usage/
-description: The eight monitor pages, the menu bar indicator, sampling intervals and history curves.
+description: The nine monitor pages, process list, the menu bar indicator, sampling intervals and history curves.
 nav: docs
 ---
 
-## Eight pages
+## Nine pages
 
 - **Overview**: CPU and GPU usage, memory breakdown, disk read/write, network throughput, whole-machine estimated power and thermal pressure, each card with a mini trend curve.
 - **CPU**: performance- and efficiency-core clusters, per-core usage and frequency, and frequency residency.
@@ -18,6 +18,17 @@ nav: docs
 - **Power**: CPU, GPU, Neural Engine and whole-machine estimated power plus fan speed, with the power curve shared across pages.
 - **Battery**: the charge curve. powermetrics only reports the current charge percentage — not charging state or cycle count.
 - **Temperature & fan**: the helper reads CPU chip temperature and fan speed over AppleSMC; temperature appears on the overview, CPU pages and menu bar indicator, fan speed on the power page, menu bar indicator and popover.
+- **Processes**: the sidebar Processes page lists name, PID, user, CPU %, memory, state and start time; it supports sorting, search, multi-select and an inspector, and can end ordinary processes of the current user.
+
+## Processes
+
+The process page uses the same background helper; the process list is pushed once per second only while the page is visible.
+
+- **Table**: shows name, PID, user, CPU %, memory, state and start time; click a column header to sort, and use the search field to filter by name, PID or path.
+- **Inspector**: selecting a single process shows its path, command line, parent process, thread count and CPU time.
+- **End Task**: available from the context menu and for a multi-selection; it sends `SIGTERM` first, then `SIGKILL` after a timeout. PID 0/1, SIP-protected system processes, other users' processes and TaskManager's own app/helper/`powermetrics` are protected and cannot be ended.
+- **CPU basis**: switch between "Share of whole machine" (default; all logical cores combined = 100%) and "Share of one core" (one fully busy core = 100%, matching Activity Monitor) under **Settings › General › Processes**.
+- The background helper stays alive while the page is visible and stops process streaming when you leave it or the window is hidden.
 
 ## Menu bar indicator
 

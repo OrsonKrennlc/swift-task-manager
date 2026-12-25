@@ -276,7 +276,7 @@ private struct SamplingTile: View {
                 unit: L10n.t("秒"),
                 caption: latest.map { L10n.f("时间 %@ · 序列 #%@", [Fmt.clock($0.date), "\($0.sequence)"]) } ?? L10n.t("等待首个样本")
             )
-            Text(L10n.t("数据来自 powermetrics，不包含进程列表，也不会修改任何系统状态。"))
+            Text(L10n.t("性能数据来自 powermetrics 与内核计数器；进程列表位于侧栏的“进程”页，可结束当前用户的普通进程。"))
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }

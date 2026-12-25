@@ -14,7 +14,7 @@ struct TaskManagerApp: App {
                 .environmentObject(model)
                 .environmentObject(model.helper)
                 .id(model.languageRevision)
-                .frame(minWidth: 900, minHeight: 600)
+                .frame(minWidth: 1060, minHeight: 600)
         }
         .defaultSize(width: 1120, height: 760)
         .commands {

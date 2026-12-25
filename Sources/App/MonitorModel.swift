@@ -14,6 +14,7 @@ enum SidebarPage: String, CaseIterable, Identifiable, Hashable {
     case network
     case power
     case battery
+    case process
 
     var id: String { rawValue }
 
@@ -27,6 +28,7 @@ enum SidebarPage: String, CaseIterable, Identifiable, Hashable {
         case .network: L10n.t("网络")
         case .power: L10n.t("功耗")
         case .battery: L10n.t("电池")
+        case .process: L10n.t("进程")
         }
     }
 
@@ -40,6 +42,7 @@ enum SidebarPage: String, CaseIterable, Identifiable, Hashable {
         case .network: "network"
         case .power: "bolt"
         case .battery: Symbol.resolve("battery.75percent", "battery.75")
+        case .process: Symbol.resolve("list.bullet.rectangle", "list.bullet")
         }
     }
 }
@@ -113,6 +116,22 @@ enum MenuBarRefreshInterval: Int, CaseIterable, Identifiable {
     }
 }
 
+/// How the process table expresses CPU usage: a share of all logical cores (0–100 % total) or of a
+/// single core (one fully busy core = 100 %, like Activity Monitor).
+enum ProcessCPUDisplayMode: String, CaseIterable, Identifiable {
+    case wholeMachine
+    case perCore
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .wholeMachine: L10n.t("占整机百分比")
+        case .perCore: L10n.t("占单核百分比")
+        }
+    }
+}
+
 /// Single source of truth for the UI. Owns the helper connection, the latest snapshot, and bounded history.
 @MainActor
 final class MonitorModel: ObservableObject {
@@ -141,6 +160,8 @@ final class MonitorModel: ObservableObject {
     @Published private(set) var menuBarRefreshInterval: MenuBarRefreshInterval
     /// Hide the Dock icon while the menu bar indicator is enabled (accessory activation policy).
     @Published private(set) var hideDockIcon: Bool
+    /// Whether process CPU usage is shown as a share of the whole machine or of one core.
+    @Published private(set) var processCPUDisplay: ProcessCPUDisplayMode
     /// Bumped whenever the interface language changes so views re-read every localized string.
     @Published private(set) var languageRevision = 0
     @Published var isWindowVisible = true
@@ -165,6 +186,7 @@ final class MonitorModel: ObservableObject {
     private static let menuBarTextKey = "menuBarTextSlots"
     private static let menuBarIntervalKey = "menuBarRefreshSeconds"
     private static let hideDockIconKey = "hideDockIcon"
+    private static let processCPUDisplayKey = "processCPUDisplayMode"
     static let menuBarGraphicsSlotCount = 3
     static let menuBarTextSlotCount = 2
 
@@ -180,6 +202,7 @@ final class MonitorModel: ObservableObject {
         menuBarDisplayMode = MenuBarDisplayMode(rawValue: defaults.string(forKey: Self.menuBarModeKey) ?? "") ?? .graphics
         menuBarRefreshInterval = MenuBarRefreshInterval(rawValue: defaults.integer(forKey: Self.menuBarIntervalKey)) ?? .two
         hideDockIcon = defaults.bool(forKey: Self.hideDockIconKey)
+        processCPUDisplay = ProcessCPUDisplayMode(rawValue: defaults.string(forKey: Self.processCPUDisplayKey) ?? "") ?? .wholeMachine
         let storedGraphics = (defaults.array(forKey: Self.menuBarGraphicsKey) as? [String])?.compactMap(MenuBarMetric.init(rawValue:))
         menuBarGraphicsSlots = Self.normalizedSlots(storedGraphics, count: Self.menuBarGraphicsSlotCount, fallback: [.cpu, .gpu, .network])
         let storedText = (defaults.array(forKey: Self.menuBarTextKey) as? [String])?.compactMap(MenuBarMetric.init(rawValue:))
@@ -324,6 +347,12 @@ final class MonitorModel: ObservableObject {
         hideDockIcon = hide
         UserDefaults.standard.set(hide, forKey: Self.hideDockIconKey)
         applyDockIconPolicy()
+    }
+
+    func setProcessCPUDisplay(_ mode: ProcessCPUDisplayMode) {
+        guard mode != processCPUDisplay else { return }
+        processCPUDisplay = mode
+        UserDefaults.standard.set(mode.rawValue, forKey: Self.processCPUDisplayKey)
     }
 
     func setMenuBarDisplayMode(_ mode: MenuBarDisplayMode) {

@@ -17,7 +17,7 @@ struct RootView: View {
         .navigationSubtitle(subtitle)
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
-                if helper.serviceState == .enabled {
+                if helper.serviceState == .enabled && model.page != .process {
                     Picker(L10n.t("时间范围"), selection: Binding(get: { model.selectedRange }, set: { model.setHistoryWindow($0) })) {
                         ForEach(HistoryWindow.allCases) { window in
                             Text(window.label).tag(window)
@@ -70,37 +70,44 @@ struct RootView: View {
 
     @ViewBuilder
     private var enabledDetail: some View {
-        switch helper.samplingState {
-        case .failed(let message):
-            ContentUnavailableView {
-                Label(L10n.t("采样中断"), systemImage: "exclamationmark.triangle")
-            } description: {
-                Text(message.resolve())
-            } actions: {
-                Button(L10n.t("重试")) {
-                    model.reconcileSampling()
+        if model.page == .process {
+            // The process page has its own helper stream and stays usable while sampling is paused.
+            ProcessListView()
+                .environmentObject(model)
+                .environmentObject(helper)
+        } else {
+            switch helper.samplingState {
+            case .failed(let message):
+                ContentUnavailableView {
+                    Label(L10n.t("采样中断"), systemImage: "exclamationmark.triangle")
+                } description: {
+                    Text(message.resolve())
+                } actions: {
+                    Button(L10n.t("重试")) {
+                        model.reconcileSampling()
+                    }
+                    .buttonStyle(.borderedProminent)
                 }
-                .buttonStyle(.borderedProminent)
-            }
-        case .idle:
-            ContentUnavailableView {
-                Label(L10n.t("采样已暂停"), systemImage: "pause.circle")
-            } description: {
-                Text(L10n.t(model.isWindowVisible ? "后台服务尚未开始采样。" : "窗口不可见时已暂停采样以节省电量。"))
-            } actions: {
-                Button(L10n.t("开始采样")) {
-                    model.reconcileSampling()
+            case .idle:
+                ContentUnavailableView {
+                    Label(L10n.t("采样已暂停"), systemImage: "pause.circle")
+                } description: {
+                    Text(L10n.t(model.isWindowVisible ? "后台服务尚未开始采样。" : "窗口不可见时已暂停采样以节省电量。"))
+                } actions: {
+                    Button(L10n.t("开始采样")) {
+                        model.reconcileSampling()
+                    }
+                    .buttonStyle(.borderedProminent)
                 }
-                .buttonStyle(.borderedProminent)
+            case .starting where model.latest == nil:
+                ContentUnavailableView {
+                    Label(L10n.t("正在等待第一个样本"), systemImage: "hourglass")
+                } description: {
+                    Text(L10n.t("powermetrics 正在采集，首个样本会在一个采样周期后到达。"))
+                }
+            case .starting, .running:
+                pageContent
             }
-        case .starting where model.latest == nil:
-            ContentUnavailableView {
-                Label(L10n.t("正在等待第一个样本"), systemImage: "hourglass")
-            } description: {
-                Text(L10n.t("powermetrics 正在采集，首个样本会在一个采样周期后到达。"))
-            }
-        case .starting, .running:
-            pageContent
         }
     }
 
@@ -124,6 +131,9 @@ struct RootView: View {
                 PowerPageView()
             case .battery:
                 BatteryPageView()
+            case .process:
+                ProcessListView()
+                    .environmentObject(helper)
             }
         }
         .environmentObject(model)
