@@ -10,7 +10,7 @@ hero:
   headline: Your Mac's performance, in one overview.
   tagline: A lightweight native SwiftUI performance monitor that uses powermetrics, kernel counters and libproc to aggregate CPU, GPU, memory, disk, network, power, battery, thermal pressure and a process list.
   badge: false
-  cta: { label: Download v0.3.1, url: "https://github.com/OrsonKrennlc/swift-task-manager/releases/download/v0.3.1/TaskManager-0.3.1.dmg" }
+  cta: { label: Download v0.3.2, url: "https://github.com/OrsonKrennlc/swift-task-manager/releases/download/v0.3.2/TaskManager-0.3.2.dmg" }
   note: macOS 14.0+ · Apple Silicon · one-time admin approval for the background helper
   screenshots:
     - { light: /assets/site/screenshots/overview-en-light.png, dark: /assets/site/screenshots/overview-en-dark.png, alt: "TaskManager overview page", width: 1600, height: 1006 }

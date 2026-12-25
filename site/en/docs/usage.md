@@ -37,13 +37,18 @@ The menu bar indicator is off by default; enable it under **Settings › General
 - Two styles: **graphics** (up to 3 slots, uniform monochrome white icons) and **text** (up to 2 slots, fixed slot widths so numbers don't shift, with the network slot showing upload/download on two lines).
 - Choose CPU load, GPU load, up/down network speed, temperature or fan speed.
 - Refresh interval of 1 / 2 / 5 seconds, default 2 seconds.
-- You can also enable "Hide Dock Icon". With it on, closing the main window hides the Dock icon and clicking the menu bar icon shows only the popover; opening the main window from the popover restores the Dock icon, and closing it hides it again.
+- You can also enable "Hide Dock Icon". Checking it does not close the window or hide the Dock icon immediately; closing the main window hides the Dock icon together with it, and clicking the menu bar icon shows only the popover. Opening the main window from the popover restores the Dock icon and always lands on the overview page; closing it hides the icon again.
 - With the indicator on, sampling continues as long as the app is running; with it off and the window hidden, sampling pauses.
 
 ## Sampling & history curves
 
 - Sampling interval of 0.5 / 1 / 2 / 5 seconds, default 1 second; also switchable from the "Monitor" menu in the menu bar.
 - History curves support 1, 5 and 15-minute windows, keeping 15 minutes of data; charts hold up to 240 points and downsample automatically on longer windows.
+
+## Checking for updates
+
+- **Check for Updates** is available from the app menu in the menu bar and from **Settings › About**. It compares the app version with the latest GitHub release and offers a download link when a newer version is found.
+- **Automatic checks** are on by default, can run daily or weekly, and notify you once per new version.
 
 ## Appearance & language
 

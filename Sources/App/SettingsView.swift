@@ -1,4 +1,5 @@
 import SwiftUI
+import AppKit
 import TaskManagerCore
 
 struct SettingsView: View {
@@ -130,7 +131,7 @@ private struct MenuBarSettingsSection: View {
         } header: {
             Text(L10n.t("菜单栏"))
         } footer: {
-            Text(L10n.t("开启后窗口不可见时仍会保持采样。图形模式最多 3 个槽位，文字模式最多 2 个槽位；文字模式下数值在上、标签在下，网速槽位上下两行同字号显示上传和下载。开启“隐藏 Dock 图标”后，主窗口与 Dock 图标保持同步：进入该模式时会收起主窗口并隐藏 Dock 图标，点击菜单栏图标只弹出弹窗；在弹窗中打开主窗口时会同时显示 Dock 图标，关闭主窗口后 Dock 图标再次隐藏。关闭菜单栏指示器时会自动恢复 Dock 图标。"))
+            Text(L10n.t("开启后窗口不可见时仍会保持采样。图形模式最多 3 个槽位，文字模式最多 2 个槽位；文字模式下数值在上、标签在下，网速槽位上下两行同字号显示上传和下载。勾选“隐藏 Dock 图标”不会立即关闭窗口或隐藏 Dock 图标；关闭主窗口后 Dock 图标与主窗口一起隐藏，点击菜单栏图标只弹出弹窗，从弹窗打开主窗口时恢复 Dock 图标，关闭主窗口后再次隐藏。关闭菜单栏指示器时会自动恢复 Dock 图标。"))
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -374,12 +375,13 @@ private struct ServiceSettings: View {
 
 private struct AboutSettings: View {
     @EnvironmentObject private var model: MonitorModel
+    @EnvironmentObject private var updater: UpdateChecker
 
     var body: some View {
         Form {
             Section {
                 LabeledContent(L10n.t("版本")) {
-                    Text(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0")
+                    Text(updater.currentVersion)
                 }
                 LabeledContent(L10n.t("机型")) {
                     Text(model.machine.model)
@@ -394,6 +396,41 @@ private struct AboutSettings: View {
                 Text(L10n.t("TaskManager"))
             }
             Section {
+                HStack(alignment: .center, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(updateStatusText)
+                            .font(.callout)
+                            .foregroundStyle(updateStatusColor)
+                            .fixedSize(horizontal: false, vertical: true)
+                        if case .updateAvailable(_, let url) = updater.state {
+                            Button(L10n.t("前往下载")) {
+                                NSWorkspace.shared.open(url)
+                            }
+                            .buttonStyle(.link)
+                        }
+                    }
+                    Spacer(minLength: 0)
+                    Button(L10n.t("检查更新")) {
+                        updater.checkForUpdates(trigger: .settings)
+                    }
+                    .disabled(updater.isChecking)
+                }
+                Toggle(L10n.t("自动检查更新"), isOn: Binding(get: { updater.autoCheckEnabled }, set: { updater.setAutoCheckEnabled($0) }))
+                if updater.autoCheckEnabled {
+                    Picker(L10n.t("检查频率"), selection: Binding(get: { updater.checkInterval }, set: { updater.setCheckInterval($0) })) {
+                        ForEach(UpdateCheckInterval.allCases) { interval in
+                            Text(interval.title).tag(interval)
+                        }
+                    }
+                }
+            } header: {
+                Text(L10n.t("更新"))
+            } footer: {
+                Text(L10n.t("检查更新时会向 GitHub 查询最新发布版本，不会上传任何使用数据。自动检查仅在后台静默进行，发现新版本时提醒。"))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Section {
                 Text(L10n.t("一个轻量的性能监视器：CPU、GPU、内存、磁盘、网络、功耗、电池与热压力，以及进程列表。只能结束当前用户的普通进程；系统进程与 TaskManager 自身组件受保护，也不提供任意命令执行、启动项管理或修改系统设置的功能。"))
                     .font(.callout)
                     .foregroundStyle(.secondary)
@@ -401,5 +438,29 @@ private struct AboutSettings: View {
         }
         .formStyle(.grouped)
         .padding(.top, 4)
+    }
+
+    private var updateStatusText: String {
+        switch updater.state {
+        case .idle:
+            return L10n.t("尚未检查更新")
+        case .checking:
+            return L10n.t("正在检查更新…")
+        case .upToDate:
+            return L10n.f("当前版本 %@ 已是最新版本。", [updater.currentVersion])
+        case .updateAvailable(let version, _):
+            return L10n.f("发现新版本 %@", [version])
+        case .failed(let message):
+            return L10n.f("检查失败：%@", [message])
+        }
+    }
+
+    private var updateStatusColor: Color {
+        switch updater.state {
+        case .updateAvailable: .accentColor
+        case .failed: .red
+        case .upToDate: .green
+        default: .secondary
+        }
     }
 }

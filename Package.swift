@@ -6,6 +6,7 @@ let package = Package(
     platforms: [.macOS(.v14)],
     products: [
         .library(name: "TaskManagerCore", targets: ["TaskManagerCore"]),
+        .library(name: "TaskManagerSupport", targets: ["TaskManagerSupport"]),
         .executable(name: "TaskManager", targets: ["TaskManager"]),
         .executable(name: "TaskManagerHelper", targets: ["TaskManagerHelper"]),
         .executable(name: "tmprobe", targets: ["tmprobe"]),
@@ -16,9 +17,14 @@ let package = Package(
             path: "Sources/Core",
             swiftSettings: [.swiftLanguageMode(.v5)]
         ),
+        .target(
+            name: "TaskManagerSupport",
+            path: "Sources/Support",
+            swiftSettings: [.swiftLanguageMode(.v5)]
+        ),
         .executableTarget(
             name: "TaskManager",
-            dependencies: ["TaskManagerCore"],
+            dependencies: ["TaskManagerCore", "TaskManagerSupport"],
             path: "Sources/App",
             swiftSettings: [.swiftLanguageMode(.v5)]
         ),
@@ -36,7 +42,7 @@ let package = Package(
         ),
         .testTarget(
             name: "CoreTests",
-            dependencies: ["TaskManagerCore"],
+            dependencies: ["TaskManagerCore", "TaskManagerSupport"],
             path: "Tests/CoreTests",
             swiftSettings: [.swiftLanguageMode(.v5)]
         ),

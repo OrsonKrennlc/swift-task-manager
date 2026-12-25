@@ -1,12 +1,12 @@
 import SwiftUI
 import AppKit
-import Combine
 import TaskManagerCore
 
 @main
 struct TaskManagerApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var model = MonitorModel.shared
+    @StateObject private var updater = UpdateChecker.shared
 
     var body: some Scene {
         Window("TaskManager", id: "main") {
@@ -20,6 +20,12 @@ struct TaskManagerApp: App {
         .windowToolbarStyle(.unifiedCompact)
         .commands {
             CommandGroup(replacing: .newItem) {}
+            CommandGroup(after: .appInfo) {
+                Button(L10n.t("检查更新…")) {
+                    updater.checkForUpdates(trigger: .menu)
+                }
+                .disabled(updater.isChecking)
+            }
             CommandMenu(L10n.t("监控")) {
                 Picker(L10n.t("采样间隔"), selection: Binding(get: { model.sampleRate }, set: { model.setSampleRate($0) })) {
                     ForEach(SampleRate.allCases) { rate in
@@ -33,6 +39,7 @@ struct TaskManagerApp: App {
             SettingsView()
                 .environmentObject(model)
                 .environmentObject(model.helper)
+                .environmentObject(updater)
         }
     }
 }
@@ -42,33 +49,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let model = MonitorModel.shared
     private var menuBarController: MenuBarController?
     private var observers: [NSObjectProtocol] = []
-    private var cancellables: Set<AnyCancellable> = []
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        let menuBarOnly = model.wantsMenuBarOnly
-        if menuBarOnly {
-            NSApp.setActivationPolicy(.accessory)
-        }
         attachMenuBarIfNeeded()
+        // Launching the app always presents the main window with the Dock icon. Hiding the Dock icon is
+        // deferred until the user closes that window.
+        model.setMainWindowOpen(true)
         model.activate()
-        // Entering menu-bar-only mode from Settings hides the main window together with the Dock icon.
-        model.$hideDockIcon
-            .sink { [weak self] _ in
-                Task { @MainActor in self?.settingsDidChangeMenuBarOnly() }
-            }
-            .store(in: &cancellables)
-        model.$menuBarEnabled
-            .sink { [weak self] _ in
-                Task { @MainActor in self?.settingsDidChangeMenuBarOnly() }
-            }
-            .store(in: &cancellables)
-        if menuBarOnly {
-            // The menu bar indicator is enabled with the Dock icon hidden: start in menu-bar-only mode.
-            mainWindow?.orderOut(nil)
-            model.setMainWindowOpen(false)
-        } else {
-            model.setMainWindowOpen(mainWindow != nil)
-        }
+        UpdateChecker.shared.startAutomaticChecks()
         let center = NotificationCenter.default
         let names: [Notification.Name] = [
             NSWindow.didMiniaturizeNotification,
@@ -86,15 +74,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 }
             }
         }
-        if menuBarOnly {
-            // SwiftUI may order its Window scene on screen right after launch; keep it hidden until the
-            // user explicitly opens it from the menu bar popover.
-            DispatchQueue.main.async { [weak self] in
-                MainActor.assumeIsolated {
-                    self?.enforceMenuBarOnlyVisibility()
-                }
-            }
-        }
         // The window is not ordered on screen yet when the scene appears, so probe once shortly after
         // launch: launching behind another window should stay paused instead of spawning a helper.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
@@ -108,7 +87,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard menuBarController == nil else { return }
         let controller = MenuBarController(model: model)
         controller.onShowMainWindow = { [weak self] in
-            self?.showMainWindow()
+            self?.showMainWindow(resetToPerformancePage: true)
         }
         menuBarController = controller
     }
@@ -119,7 +98,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if model.wantsMenuBarOnly && !model.isMainWindowOpen {
             return false
         }
-        showMainWindow()
+        showMainWindow(resetToPerformancePage: false)
         return false
     }
 
@@ -127,24 +106,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.windows.first { $0.identifier?.rawValue == "main" || $0.title == "TaskManager" }
     }
 
-    private func settingsDidChangeMenuBarOnly() {
-        guard model.wantsMenuBarOnly else { return }
-        // Entering menu-bar-only mode: hide the main window too, so clicking the menu bar item never
-        // brings the main window back by itself.
-        if let window = mainWindow, window.isVisible || window.isMiniaturized {
-            window.orderOut(nil)
-        }
-        model.setMainWindowOpen(false)
-    }
-
-    private func showMainWindow() {
+    private func showMainWindow(resetToPerformancePage: Bool) {
         guard let window = mainWindow else { return }
+        if resetToPerformancePage {
+            // Opening from the menu bar popover always lands on the performance overview and never
+            // raises an existing Settings window above it.
+            model.page = .overview
+            for candidate in NSApp.windows where isSettingsWindow(candidate) {
+                candidate.orderOut(nil)
+            }
+        }
         // Show the Dock icon together with the main window.
         model.setMainWindowOpen(true)
         NSApp.activate(ignoringOtherApps: true)
         if window.isMiniaturized { window.deminiaturize(nil) }
         window.makeKeyAndOrderFront(nil)
         reevaluateWindowVisibility(force: true)
+    }
+
+    private func isSettingsWindow(_ window: NSWindow) -> Bool {
+        let identifier = window.identifier?.rawValue.lowercased() ?? ""
+        let title = window.title.lowercased()
+        return identifier.contains("settings")
+            || identifier.contains("preferences")
+            || title.contains("settings")
+            || title.contains("preferences")
+            || title.contains("设置")
     }
 
     private func handleWindowNotification(_ note: Notification) {
@@ -174,11 +161,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func isMainWindow(_ window: NSWindow) -> Bool {
         window.identifier?.rawValue == "main" || window.title == "TaskManager"
-    }
-
-    private func enforceMenuBarOnlyVisibility() {
-        guard model.wantsMenuBarOnly, !model.isMainWindowOpen, let window = mainWindow, window.isVisible else { return }
-        window.orderOut(nil)
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {

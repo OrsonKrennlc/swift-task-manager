@@ -44,12 +44,15 @@ enum MenuBarTextMetrics {
 
 /// Owns the menu bar status item: compact graphics or text readouts, and a popover with the current values.
 @MainActor
-final class MenuBarController: NSObject {
+final class MenuBarController: NSObject, NSPopoverDelegate {
     private let model: MonitorModel
     private var statusItem: NSStatusItem?
     private var popover: NSPopover?
     private var cancellables: Set<AnyCancellable> = []
     private var lastRenderAt = Date.distantPast
+    /// A transient popover can close on mouse-down before the status button action fires; remember the
+    /// close so that same click does not immediately reopen it.
+    private var lastPopoverCloseAt = Date.distantPast
     /// Set by the app delegate: opens (or brings forward) the main window and shows the Dock icon.
     var onShowMainWindow: (() -> Void)?
 
@@ -375,7 +378,11 @@ final class MenuBarController: NSObject {
             popover.performClose(sender)
             return
         }
+        if Date().timeIntervalSince(lastPopoverCloseAt) < 0.25 {
+            return
+        }
         let popover = self.popover ?? NSPopover()
+        popover.delegate = self
         popover.behavior = .transient
         popover.animates = false
         popover.contentSize = NSSize(width: 240, height: 266)
@@ -390,6 +397,10 @@ final class MenuBarController: NSObject {
         self.popover = popover
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         NSApp.activate(ignoringOtherApps: true)
+    }
+
+    func popoverDidClose(_ notification: Notification) {
+        lastPopoverCloseAt = Date()
     }
 
     private func updatePopoverIfNeeded() {

@@ -3393,22 +3393,6 @@
         }
       }
     },
-    "开启后窗口不可见时仍会保持采样。图形模式最多 3 个槽位，文字模式最多 2 个槽位；文字模式下数值在上、标签在下，网速槽位上下两行同字号显示上传和下载。开启“隐藏 Dock 图标”后，主窗口与 Dock 图标保持同步：进入该模式时会收起主窗口并隐藏 Dock 图标，点击菜单栏图标只弹出弹窗；在弹窗中打开主窗口时会同时显示 Dock 图标，关闭主窗口后 Dock 图标再次隐藏。关闭菜单栏指示器时会自动恢复 Dock 图标。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "When on, sampling continues while the window is hidden. Graphics mode has up to 3 slots; text mode has up to 2 slots. In text mode values sit above labels; the network slot shows upload and download in the same size. With “Hide Dock Icon” on, the main window and the Dock icon stay in sync: entering this mode hides the main window and the Dock icon, and clicking the menu bar item only shows the popover; opening the main window from the popover also shows the Dock icon, and closing it hides the Dock icon again. Turning off the menu bar indicator restores the Dock icon automatically."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "开启后窗口不可见时仍会保持采样。图形模式最多 3 个槽位，文字模式最多 2 个槽位；文字模式下数值在上、标签在下，网速槽位上下两行同字号显示上传和下载。开启“隐藏 Dock 图标”后，主窗口与 Dock 图标保持同步：进入该模式时会收起主窗口并隐藏 Dock 图标，点击菜单栏图标只弹出弹窗；在弹窗中打开主窗口时会同时显示 Dock 图标，关闭主窗口后 Dock 图标再次隐藏。关闭菜单栏指示器时会自动恢复 Dock 图标。"
-          }
-        }
-      }
-    },
     "菜单栏指示器保持采样": {
       "localizations": {
         "en": {
@@ -4349,6 +4333,374 @@
           "stringUnit": {
             "state": "translated",
             "value": "选择单个进程查看详情。"
+          }
+        }
+      }
+    },
+    "检查更新…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check for Updates…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查更新…"
+          }
+        }
+      }
+    },
+    "检查更新": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check for Updates"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查更新"
+          }
+        }
+      }
+    },
+    "发现新版本 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New version %@ is available"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发现新版本 %@"
+          }
+        }
+      }
+    },
+    "当前版本 %@，最新版本 %@。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current version %@, latest version %@."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前版本 %@，最新版本 %@。"
+          }
+        }
+      }
+    },
+    "当前版本 %@ 已是最新版本。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version %@ is up to date."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前版本 %@ 已是最新版本。"
+          }
+        }
+      }
+    },
+    "已是最新版本": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You're up to date"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已是最新版本"
+          }
+        }
+      }
+    },
+    "前往下载": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前往下载"
+          }
+        }
+      }
+    },
+    "稍后": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Later"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "稍后"
+          }
+        }
+      }
+    },
+    "检查更新失败": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update check failed"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查更新失败"
+          }
+        }
+      }
+    },
+    "无法连接 GitHub 检查更新。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't reach GitHub to check for updates."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法连接 GitHub 检查更新。"
+          }
+        }
+      }
+    },
+    "GitHub 返回 HTTP %@。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub returned HTTP %@."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub 返回 HTTP %@。"
+          }
+        }
+      }
+    },
+    "返回的数据格式无法识别。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The response format wasn't recognized."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "返回的数据格式无法识别。"
+          }
+        }
+      }
+    },
+    "无法解析版本号 %@。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't parse version %@."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法解析版本号 %@。"
+          }
+        }
+      }
+    },
+    "自动检查更新": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check for Updates Automatically"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动检查更新"
+          }
+        }
+      }
+    },
+    "检查频率": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check Frequency"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查频率"
+          }
+        }
+      }
+    },
+    "每天": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daily"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每天"
+          }
+        }
+      }
+    },
+    "每周": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weekly"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每周"
+          }
+        }
+      }
+    },
+    "更新": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Updates"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新"
+          }
+        }
+      }
+    },
+    "尚未检查更新": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not checked yet"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未检查更新"
+          }
+        }
+      }
+    },
+    "正在检查更新…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking for updates…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在检查更新…"
+          }
+        }
+      }
+    },
+    "检查失败：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check failed: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查失败：%@"
+          }
+        }
+      }
+    },
+    "检查更新时会向 GitHub 查询最新发布版本，不会上传任何使用数据。自动检查仅在后台静默进行，发现新版本时提醒。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update checks query GitHub for the latest published release and upload no usage data. Automatic checks run quietly in the background and notify you when a new version is found."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查更新时会向 GitHub 查询最新发布版本，不会上传任何使用数据。自动检查仅在后台静默进行，发现新版本时提醒。"
+          }
+        }
+      }
+    },
+    "开启后窗口不可见时仍会保持采样。图形模式最多 3 个槽位，文字模式最多 2 个槽位；文字模式下数值在上、标签在下，网速槽位上下两行同字号显示上传和下载。勾选“隐藏 Dock 图标”不会立即关闭窗口或隐藏 Dock 图标；关闭主窗口后 Dock 图标与主窗口一起隐藏，点击菜单栏图标只弹出弹窗，从弹窗打开主窗口时恢复 Dock 图标，关闭主窗口后再次隐藏。关闭菜单栏指示器时会自动恢复 Dock 图标。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sampling continues while the window is hidden. Graphics mode shows up to 3 slots and text mode up to 2 slots; text values appear above their labels, and the network slot shows upload and download at the same size. Enabling Hide Dock Icon does not close the window or hide the Dock icon immediately; after you close the main window, the Dock icon hides together with it. Clicking the menu bar icon shows only the popover; opening the main window from the popover restores the Dock icon, and closing it hides the icon again. Disabling the menu bar indicator restores the Dock icon automatically."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开启后窗口不可见时仍会保持采样。图形模式最多 3 个槽位，文字模式最多 2 个槽位；文字模式下数值在上、标签在下，网速槽位上下两行同字号显示上传和下载。勾选“隐藏 Dock 图标”不会立即关闭窗口或隐藏 Dock 图标；关闭主窗口后 Dock 图标与主窗口一起隐藏，点击菜单栏图标只弹出弹窗，从弹窗打开主窗口时恢复 Dock 图标，关闭主窗口后再次隐藏。关闭菜单栏指示器时会自动恢复 Dock 图标。"
           }
         }
       }

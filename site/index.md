@@ -10,7 +10,7 @@ hero:
   headline: 把 Mac 的性能，收进一张总览里。
   tagline: 原生 SwiftUI 编写的轻量性能监视器，用 powermetrics、内核计数器与 libproc 汇总 CPU、GPU、内存、磁盘、网络、功耗、电池、热压力与进程列表。
   badge: false
-  cta: { label: 下载 v0.3.1, url: "https://github.com/OrsonKrennlc/swift-task-manager/releases/download/v0.3.1/TaskManager-0.3.1.dmg" }
+  cta: { label: 下载 v0.3.2, url: "https://github.com/OrsonKrennlc/swift-task-manager/releases/download/v0.3.2/TaskManager-0.3.2.dmg" }
   note: macOS 14.0+ · Apple Silicon · 需要管理员批准一次后台助手
   screenshots:
     - { light: /assets/site/screenshots/overview-zh-light.png, dark: /assets/site/screenshots/overview-zh-dark.png, alt: "TaskManager 总览页面", width: 1600, height: 1006 }

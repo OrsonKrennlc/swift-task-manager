@@ -346,7 +346,13 @@ final class MonitorModel: ObservableObject {
         guard hide != hideDockIcon else { return }
         hideDockIcon = hide
         UserDefaults.standard.set(hide, forKey: Self.hideDockIconKey)
-        applyDockIconPolicy()
+        if hide {
+            // Deliberately do not change the activation policy here: checking the option only takes
+            // effect the next time the user closes the main window.
+        } else {
+            // Turning the option off restores the Dock icon right away.
+            applyDockIconPolicy()
+        }
     }
 
     func setProcessCPUDisplay(_ mode: ProcessCPUDisplayMode) {
